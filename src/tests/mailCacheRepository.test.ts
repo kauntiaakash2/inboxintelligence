@@ -213,10 +213,13 @@ function transport(send: typeof fetch) {
     getToken: () => 'synthetic',
     invalidate: () => controller.abort(),
   }
+  let elapsed = 0
   const timer = {
+    elapsed: () => elapsed,
     now: () => clock,
     jitter: () => 0,
     sleep: async (ms: number) => {
+      elapsed += ms
       waits.push(ms)
       clock += ms
     },
@@ -515,4 +518,114 @@ it('preserves durable progress at a crash after settlement and before the next p
         p.discovered === p.indexed + p.pending + p.failed && Object.isFrozen(p),
     ),
   ).toBe(true)
+})
+
+it.each([60000, -60000])(
+  'does not shorten or indefinitely extend active cooldown after a %i ms wall jump',
+  async (jump) => {
+    const h = await repo.enable(await repo.prepare(), 'enable')
+    clock = 100000
+    let calls = 0,
+      shifted = false
+    const { run, waits } = transport(async () =>
+      ++calls === 1
+        ? new Response('', { status: 429, headers: { 'Retry-After': '8' } })
+        : page([]),
+    )
+    const result = await run(h, false, (p) => {
+      if (p.retryAfterMs && !shifted) {
+        clock += jump
+        shifted = true
+      }
+    })
+    if (jump > 0) {
+      expect(waits).toEqual([8000])
+      expect(result.state).toBe('completed')
+    } else {
+      expect(waits).toEqual([])
+      expect(result).toMatchObject({
+        state: 'paused',
+        reason: 'rate',
+        list: 1,
+        retryAfterMs: 108000,
+      })
+    }
+  },
+)
+it('keeps the final provider deadline when a budget is exhausted during backoff', async () => {
+  const h = await repo.enable(await repo.prepare(), 'enable')
+  const a = [...data.controls.values()][1] as Account
+  a.job.state = 'paused'
+  a.job.reason = 'user'
+  a.job.reservations = 19999
+  const { run } = transport(
+    async () =>
+      new Response('', { status: 429, headers: { 'Retry-After': '5' } }),
+  )
+  expect(await run(h)).toMatchObject({
+    state: 'failed',
+    reason: 'budget',
+    retryAfterMs: 5100,
+    reservations: 20000,
+  })
+})
+
+it.each([
+  ['Thu, 01 Jan 1970 00:00:09 GMT', 8900],
+  ['malformed', 1000],
+  ['4', 4000],
+] as const)(
+  'enforces visible Retry-After %s across lanes',
+  async (header, expected) => {
+    const h = await repo.enable(await repo.prepare(), 'enable')
+    let n = 0
+    const { run, waits } = transport(async (url) => {
+      if (String(url).includes('/messages?')) return page(['one', 'two'])
+      if (++n <= 2)
+        return new Response('', {
+          status: 429,
+          headers: { 'Retry-After': n === 1 ? header : '1' },
+        })
+      return ok(n === 3 ? 'one' : 'two')
+    })
+    expect(await run(h)).toMatchObject({
+      indexed: 2,
+      reservations: 5,
+      retries: 2,
+    })
+    expect(waits).toEqual([expected])
+  },
+)
+it('stops on pre-consent clock rollback and preserves the recorded deadline', async () => {
+  clock = 60000
+  const h = await repo.enable(await repo.prepare(), 'enable')
+  const { run } = transport(async () => new Response('', { status: 429 }))
+  await expect(
+    run(h, false, (p) => {
+      if (p.retryAfterMs) clock = 10
+    }),
+  ).rejects.toThrow('locked')
+  clock = 60000
+  expect(await repo.summary(h)).toMatchObject({
+    reservations: 1,
+    retryAfterMs: 61000,
+  })
+})
+it('expires recovery authorization while waiting and never dispatches the pending retry', async () => {
+  const h = await repo.enable(await repo.prepare(), 'enable')
+  await repo.withWriter(h, async (w) => {
+    await w.reservePage()
+    await w.page(['x'], null)
+  })
+  const { run, timer } = transport(
+    async () => new Response('', { status: 429 }),
+  )
+  timer.sleep = async () => {
+    clock += windowMs
+  }
+  await expect(run(h)).rejects.toThrow('locked')
+  expect([...data.entries.values()][0]).toMatchObject({
+    state: 'pending',
+    attempts: 1,
+  })
 })

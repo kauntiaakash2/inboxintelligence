@@ -1,5 +1,9 @@
 # Security design and current limits
 
+## Phase 4D stale operations
+
+A delayed broadcast is not a permission check. Tests suppress delivery during replacement, hold a writer and read from another tab. Subsequent reads, summaries and late settlement must fail by transactional checks. A previously returned JavaScript value can remain visible until its consumer clears it. Suspension can delay notifications and Web Lock release. Phase 4E must lock UI state on invalidation and revalidate on resume. Neither local partitioning nor timers defend against malicious same-origin code or deliberate clock manipulation.
+
 ## Phase 4C.3 historical boundary
 
 Import sessions are separate from the workspace. Profile and continuity verification precede writer access. Session rotation aborts active requests. Revalidate grant, epoch, generation, retention and run at writes even if invalidation messages are missed. Reject obsolete responses. Progress contains aggregate numbers, states and timing only. Never forward request URLs, provider errors, cursors, message fields or permits to progress observers. A same-origin attacker or browser profile user can access local storage. Cross-tab locks coordinate activity and cannot establish mailbox ownership.

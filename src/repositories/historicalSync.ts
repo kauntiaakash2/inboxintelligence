@@ -27,11 +27,13 @@ export interface SyncOptions {
 }
 type Clock = {
   now: () => number
+  elapsed: () => number
   sleep: typeof abortableDelay
   jitter: () => number
 }
 const system: Clock = {
   now: Date.now,
+  elapsed: () => performance.now(),
   sleep: abortableDelay,
   jitter: Math.random,
 }
@@ -54,12 +56,14 @@ function terminal(error: GmailError): Failure {
 function schedule(
   error: GmailError,
   attempt: number,
-  clock: Clock = system,
+  clock: Clock,
+  hold: (delay: number) => void,
 ): Gate {
   const automatic = retryDelay(error, attempt, clock.jitter())
   const delay =
     automatic ??
     Math.max(error.retryAfterMs, error.code === 'rate_limited' ? 2000 : 0)
+  if (delay) hold(Math.ceil(delay))
   const until = delay
     ? Math.min(8640000000000000, clock.now() + Math.ceil(delay))
     : null
@@ -78,6 +82,12 @@ export async function synchronize(
   clock: Clock = system,
 ) {
   const signal = AbortSignal.any([transport.signal, options.signal])
+  // Deadlines persisted across reload use wall time. Within a run also
+  // require elapsed time, even if the device clock jumps forward.
+  let earliest = 0
+  const hold = (delay: number) => {
+    earliest = Math.max(earliest, clock.elapsed() + delay)
+  }
   const start = performance.now()
   const metrics = {
     recoveredInterruptedRun: false,
@@ -194,7 +204,7 @@ export async function synchronize(
         w.pageFailure(
           error.code === 'invalid_cursor' && cursor && !restarts
             ? 'restart'
-            : schedule(error, listAttempts, clock),
+            : schedule(error, listAttempts, clock, hold),
         ),
       )
     }
@@ -202,7 +212,9 @@ export async function synchronize(
   async function hydrate(w: Writer) {
     const ids = await storage(w.pending)
     if (w.status().reservations + ids.length > 20000) {
-      await storage(() => w.pause({ stop: 'budget', until: null }))
+      await storage(() =>
+        w.pause({ stop: 'budget', until: w.status().retryAfterMs }),
+      )
       return
     }
     const batch = await storage(() => w.reserve(ids))
@@ -225,7 +237,7 @@ export async function synchronize(
           if (error.code === 'unauthorized' || error.code === 'cancelled')
             throw error
           if (error.transient || error.code === 'forbidden') {
-            const decision = schedule(error, r.attempt, clock)
+            const decision = schedule(error, r.attempt, clock, hold)
             if (decision.until)
               gate.until = Math.max(decision.until, gate.until ?? 0)
             if (decision.stop === 'permission' || decision.stop === 'quota')
@@ -266,12 +278,27 @@ export async function synchronize(
         try {
           client.check()
           if (status.reservations >= 20000) {
-            await storage(() => w.pause({ stop: 'budget', until: null }))
+            await storage(() =>
+              w.pause({ stop: 'budget', until: status.retryAfterMs }),
+            )
             continue
           }
-          if (status.retryAfterMs && status.retryAfterMs > clock.now()) {
-            await clock.sleep(status.retryAfterMs - clock.now(), signal)
-            continue
+          if (status.retryAfterMs !== null) {
+            const wait = Math.ceil(
+              Math.max(
+                status.retryAfterMs - clock.now(),
+                earliest - clock.elapsed(),
+              ),
+            )
+            if (wait > 0 && wait <= 30000) await clock.sleep(wait, signal)
+            client.check()
+            if (
+              clock.now() < status.retryAfterMs ||
+              clock.elapsed() < earliest
+            ) {
+              await storage(() => w.pause())
+              continue
+            }
           }
           if (status.pending) await hydrate(w)
           else await discover(w)

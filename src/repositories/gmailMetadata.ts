@@ -42,10 +42,11 @@ export function normalizeGmailMetadata(
       !isRecord(header) ||
       typeof header.name !== 'string' ||
       typeof header.value !== 'string' ||
-      !sized(header.name, 128) ||
-      (header.value !== '' && !sized(header.value, 32768))
+      !sized(header.name, 128)
     )
       throw new GmailError('malformed')
+    if (header.value !== '' && !sized(header.value, 32768))
+      throw new GmailError('oversized')
     headers.set(header.name.toLowerCase(), header.value)
   }
   const from = (headers.get('from') ?? '').trim()

@@ -704,3 +704,63 @@ test('resume finds pending IDs without retained state, recovers four at a time a
     stats: { indexed: 6, pending: 0, reservations: 8, state: 'completed' },
   })
 })
+
+test('a missed invalidation cannot unlock stale reads or delayed settlement after replacement', async ({
+  page,
+  context,
+}) => {
+  await page.evaluate(async () => {
+    await window.start()
+    await window.cache.withWriter(window.handle, async (w) => {
+      await w.reservePage()
+      await w.page(['x', 'y'], null)
+      const r = await w.reserve(['x'])
+      await w.commit([{ ...r[0]!, metadata: window.metadata(1) }])
+    })
+  })
+  const reader = await context.newPage()
+  await setup(reader)
+  await reader.evaluate(() => {
+    window.BroadcastChannel = class extends BroadcastChannel {
+      override set onmessage(_handler: ((e: MessageEvent) => void) | null) {
+        void _handler
+      }
+    }
+  })
+  await reopen(reader)
+  const delayed = page.evaluate(async () =>
+    window.code(
+      window.cache.withWriter(window.handle, async (w) => {
+        const r = await w.reserve(['y'])
+        await new Promise<void>((resolve) => (window.release = resolve))
+        await w.commit([{ ...r[0]!, metadata: window.metadata(2) }])
+      }),
+    ),
+  )
+  await page.waitForFunction(() => !!window.release)
+  expect(
+    await reader.evaluate(
+      async () => (await window.cache.read(window.handle)).length,
+    ),
+  ).toBe(1)
+  await page.evaluate(async () => {
+    window.handle = await window.cache.enable(
+      await window.cache.prepare(),
+      'replace',
+    )
+    window.release()
+  })
+  expect(await delayed).toBe('stale')
+  expect(
+    await reader.evaluate(async () => [
+      window.notices,
+      await window.code(window.cache.read(window.handle)),
+      await window.code(window.cache.summary(window.handle)),
+    ]),
+  ).toEqual([0, 'stale', 'stale'])
+  expect(
+    await page.evaluate(
+      async () => (await window.cache.summary(window.handle)).discovered,
+    ),
+  ).toBe(0)
+})

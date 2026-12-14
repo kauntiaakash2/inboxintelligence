@@ -1,5 +1,32 @@
 # Verification record
 
+## Phase 4D — recovery hardening
+
+Branch feat/historical-sync on Node 24.13.0 and npm 11.6.2. Approved 18-path 4C.3 snapshot committed locally as `d6a4008a5127988eca484beb4c30864f86e8ffd0` after staged inventory comparison, whitespace validation and npm ls --package-lock-only --all. Clean tree confirmed before 4D. No dependency, schema, scope or workspace activation changes. No dependency audit rerun or remote CI. All Gmail fixtures synthetic.
+
+### Reproductions and fixes
+
+- `npm test -- src/tests/mailCacheRepository.test.ts -t 'wall jump|budget is exhausted'` exited 1 with three failures. The wall-only scheduler skipped an 8 s delay after a +60 s jump and waited 68 s after a −60 s jump. Require both elapsed and wall eligibility in the active run, pausing rather than exceeding 30 s. At reservation 20,000 the budget transition cleared a five-second deadline. Preserve the recorded deadline at either budget stop. Subsequent file runs exited 1 (27/28, rollback crossed consent) and 1 (32/33, a small rollback caught up before storage access). Separate the in-window jump from a pre-consent rollback still present at storage access. Final file run exited 0, 33/33.
+- `npm run test:e2e -- browser-tests/historical.spec.ts -g 'repeated interruption'` initially exited 1 because a listener attached after the adapter saw cancelled instead of locked. Register before adapter completion to simulate loss before publication. Second run exited 1 because the header type/length guard conflated a 32,769-byte subject with malformed structure. Split out the byte limit in gmailMetadata.ts. Both oversized rows now yield tooLarge while the session sample keeps partial-failure handling. `npm run test:e2e -- browser-tests/historical.spec.ts browser-tests/storage.spec.ts -g 'repeated interruption|CORS-hidden|stale 401|missed invalidation'` passed 4/4 exit 0.
+
+### Local gates
+
+- `npm run typecheck`, `npm run lint` and `node_modules/.bin/tsc --ignoreConfig --noEmit --target es2022 --module esnext --moduleResolution bundler --skipLibCheck --types node --strict browser-tests/historical.spec.ts browser-tests/storage.spec.ts` exited 0.
+- `npm run test:coverage` initially exited 1 with 423/424. The existing readerUi selection/reopen case exceeded its 5 s timeout during concurrent Chromium verification. Isolated rerun exited 0 in 15.49 s with 424/424 across 19 files. No timeout or threshold changes. Statements 88.20%, branches 88.35%, functions 85.83%, lines 89.54%, coordinator lines 93.75%. Contention is plausible, unproven.
+- `npm run test:e2e -- browser-tests/historical.spec.ts browser-tests/storage.spec.ts browser-tests/identity.spec.ts browser-tests/requests.spec.ts browser-tests/gmail.spec.ts` exited 0, 43/43 (14 historical, 15 storage, 6 identity, 2 requests, 6 Gmail). [Fault matrix](TEST_STRATEGY.md#phase-4d-fault-matrix).
+- `VITE_GOOGLE_CLIENT_ID=browser-test-public-client npm run build` exited 0. Production JS scan found no database name, recoveredInterruptedRun or profile query. `npx playwright test --config playwright.preview.config.ts browser-tests/gmail.spec.ts` exited 0 with 6/6. No reader changes.
+- `npm run format:check`, `git diff --check`, `git diff --cached --exit-code` and `git diff --exit-code HEAD -- package.json package-lock.json` exited 0.
+
+### Synthetic measurements
+
+The 5,000-row normal sample reached provider exhaustion in 34,742.8 ms with 41.1 ms to first batch, 50 list, 5,000 metadata, 5,050 reservations and historical responses, four peak workers, one separate profile, zero pending, failed, duplicates or unexpected requests. Serialized control and entry payload measured 1,229,503 bytes.
+
+Use 1,000 mixed rows to cross ten pages without allocating an entire worst-case mailbox. Every tenth subject is exactly 32,768 UTF-8 bytes, others mix multilingual and ordinary strings. Every fourth sender name is 1,024 bytes. Two separate fields exceed limits by one byte. Four admission losses at reservations 1, 103, 107 and 212 followed by reloads preserved 1,000 distinct keys with 998 indexed + 0 pending + 2 terminal tooLarge. No duplicate metadata dispatch. Ten list and 1,000 metadata requests vs 1,015 reservations (one lost list and four lost metadata reservations). Ten separate identity calls including final read admission. Entry shapes, stored JSON and console checks found no forbidden fixture canaries. No FULL or RAW requests.
+
+Mixed payload measured 4,040,223 UTF-8 JSON bytes excluding engine overhead. Recovery admissions took 20.1/70.3/63.6/76.5 ms including identity and validation. Last resumed segment took 4,153.5 ms for 796 metadata requests and seven list requests, first batch 72.6 ms, 413 native readwrite transactions with median 3.8 ms and p95 6.1 ms from transaction creation to complete event. Final restore 92.9 ms, authorized summary with full validation 60 ms, bounded read of 100 rows 16.2 ms. Summary scans are linear and expensive if repeated per group. Keep current committed deltas, bounded reads and startup reconciliation. Key scans per page can grow superlinearly. These samples do not isolate key scan cost or justify new indexes.
+
+Synthetic injection covers quota refusal and interrupted transactions, not actual disk exhaustion, power loss, arbitrary browser suspension or trustworthy time across reloads. Timings include browser scheduling and local contention. No live Gmail performance claim.
+
 ## Phase 4C.3
 
 Local feat/historical-sync, Node 24.13.0, npm 11.6.2. Approved 18-path 4C.2 commit `18ad8b7f92a569d1d4bcae719da65e463b096c39` from 068efbf, 980 insertions and 163 deletions. Initial git add exited 128 on sandbox read-only .git. Authorized retry, staged inventory comparison, git diff --cached --check, npm ls --package-lock-only --all, commit and clean status succeeded. npm ls --depth=0 also reported extraneous local @emnapi/wasi-threads and tslib. No manifest or lockfile edits, audit rerun, real Gmail, remote CI or production enrollment. Previous development risk exceptions remain separate.

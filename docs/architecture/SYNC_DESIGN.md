@@ -1,5 +1,9 @@
 # Gmail synchronization — session sample and isolated durable import
 
+## Phase 4D clock behavior
+
+Within a run, retain the maximum monotonic deadline across lanes alongside the persisted wall deadline. Use the greater remaining interval. Wait at most once per transition and only for 30 seconds or less. Recheck authorization and both clocks. Pause if time is still owed. Storage independently rejects access before consent or after expiry. Budget termination retains the recorded provider deadline. An HTTP-date depends on the client's wall clock at interpretation. Across run termination only the committed wall deadline survives. A forward jump then can permit early retry. A backward jump can delay it. No backend clock, guaranteed timer precision or recovery of unobserved hints is implied.
+
 ## Phase 4C.3 retry ownership
 
 Historical requests use one writer per partition and one group at a time. The largest worker deadline wins, including exposed Retry-After. Three total reservations per round, 1s then 2s plus 0–250ms jitter, 30s maximum automatic delay. No queued work starts while the group settles. Only a unanimous supported rate reason on 403 enables backoff. A unanimous dailyLimitExceeded stops as quota, other denials as permission. A rate-limited final attempt records a recoverable outcome and gates more work. See [recovery](HISTORICAL_SYNC.md#phase-4c3-isolated-foreground-coordinator).

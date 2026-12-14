@@ -1,5 +1,17 @@
 # V1 historical metadata import contract
 
+## Phase 4D recovery and Phase 4E handoff
+
+The isolated writer still uses the v1 stores and authorization fences. The [fault matrix](../quality/TEST_STRATEGY.md#phase-4d-fault-matrix) exercises transaction completion independently of progress delivery. A committed row survives loss of the observer. Reopen with fresh profile and continuity evidence, reconcile the ledger under the lock, then resume. A reservation can outlive its dispatch. Preserve the deadline even on a budget stop. A header value over 32,768 UTF-8 bytes now maps to tooLarge, as does a sender name over 1,024 bytes. Neither is eligible for automatic replay.
+
+### Phase 4E plan only
+
+1. In src/features/settings/GmailConnection.tsx and src/app/App.tsx keep session-only as default. Separately confirm device storage, 30-day expiry, field disclosure, 1–5,000 unique limit (default 100), exclusions and replacement. Retain the current bounded session path on unavailable storage. Do not fall back to unverified cached content.
+2. Extend src/repositories/gmailCacheBridge.ts with narrowly scoped authorized batch reads and explicit lifecycle controls on a single admission. Calling connect and importSession on one bridge today aborts its predecessor. Keep permits private. Expose fixed invalidation signals and separate confirmed deletion receipts. Add renewal before expiry and confirmed clear-all even while locked.
+3. Bind src/hooks/useMailbox.ts to source, grant version and cache lifetime. Clear data, selection and progress synchronously on identity change or invalidation. Abort on page exit and revalidate before restoring a suspended view. Restore a bounded dated slice before import. Merge subsequent batches by ID, reconciling newer arrivals above the paging boundary. Project rows to validated EmailMessage with empty snippet, then reuse classification from src/services/loadInbox.ts. Keep src/features/inbox/selectMessages.ts local to loaded records. Never call summary per worker or use instrumentation as coverage.
+4. In App.tsx use the existing coverage line and GmailDiagnostics.tsx for loaded, indexed, failed, pending, freshness, selected cap and traversal end. Provide pause by run signal, resume by explicit run, retryFailures for eligible outcomes and separate irreversible cancellation confirmation. Keep src/hooks/useMessageReader.ts sessionKey stable during append, invalidate on account or source changes and fetch FULL only on selection.
+5. Separate disconnect and lock, optional disconnect and delete, local purge and Google revocation. Existing GmailAuthorization.disconnect attempts revocation. Review that coupling before changing it. Test retained-data disclosure, failed deletion, partial recovery, account switching and reader isolation using intercepted fixtures before any live acceptance.
+
 ## Phase 4C.3 isolated foreground coordinator
 
 Only synthetic harnesses call GmailCacheBridge.importSession. Its enable, replace and restore actions use the same private admission as connect. It returns run, summary, cancel and close. The existing connect view remains read-only. Neither exposes a permit or writer. Provide a lifetime signal at admission and an independent pause signal per run. A new admission on the same bridge aborts the old lifetime.

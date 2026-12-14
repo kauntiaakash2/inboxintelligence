@@ -1,5 +1,22 @@
 # Test strategy
 
+## Phase 4D fault matrix
+
+| Boundary                           | Deterministic injection and oracle                                                                                                   |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Discovery reservation → dispatch   | Close admission on transaction complete at reservation 1. Cursor unchanged, no request counted                                       |
+| Dispatch → provider response       | Hold list page two, rotate grant, release 401. New session remains connected                                                         |
+| Response → discovery commit        | Abort add inside page transaction. Neither pending IDs nor cursor advance                                                            |
+| Page commit → metadata reservation | Close on second committed page at 103. Resume with 100 indexed, 100 pending                                                          |
+| Metadata reservation → dispatch    | Close at 107. Four consumed reservations without dispatch                                                                            |
+| Dispatch → response                | Terminate tab during four held requests. Confirm lock release before takeover                                                        |
+| Response → settlement              | Close on fifth indexed put after second group returns. Keep first four and replay unresolved work                                    |
+| Atomic settlement                  | Inject quota failure on second put. Group rolls back. This is not physical quota exhaustion                                          |
+| Settlement → progress              | Close at 212 after the transaction commits. Observer lags storage, 204 indexed survive                                               |
+| Writer release                     | Restore in another tab after lock-manager cleanup. Suppress invalidation during replacement and reject stale read, summary and write |
+
+Use browser-tests/historical.spec.ts and storage.spec.ts for native behavior. src/tests/mailCacheRepository.test.ts controls elapsed and wall clocks separately and uses a storage port double. Verify visible seconds, HTTP dates, malformed headers, conflicting delays, exhausted budgets, retention and authorization loss. Browser fixtures separately exercise CORS-hidden hints, cooldown cancellation and reload. Never infer actual power-loss durability from synthetic interruption.
+
 The release checks include separate visible mixed sections, a multibyte serialized document near the cap and intercepted Chromium tests for foreign elements, srcset, CSS requests, referrers and consent on a second message. Use synthetic fixtures only. Owner observations remain a separate evidence class.
 
 **Formatted-reader regression:** Unit tests inspect sanitized HTML documents, alignment, script/form/frame/CSS URL removal, image blocking/consent documents, Original fidelity and safe plain/HTML default selection. Intercepted Chromium tests at mobile and desktop widths check computed alignment, no pre-consent image request, one post-consent image request, click-only popup navigation, no script execution, no Gmail writes and reader closure. These are synthetic; an owner-operated real-message check remains necessary. Future format expansion requires adversarial sanitizer, tracking, keyboard and assistive-technology review.

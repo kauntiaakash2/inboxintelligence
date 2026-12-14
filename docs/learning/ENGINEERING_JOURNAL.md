@@ -1,5 +1,11 @@
 # Engineering journal
 
+## Phase 4D — two clocks and one ledger
+
+A rate-limit response may arrive before the browser publishes progress. Changing wall time in the observer exposed an early retry. Elapsed time protects the remaining wait inside the same run. Only wall time can be compared across reloads, with weaker guarantees. The coordinator pauses if it cannot establish eligibility within the automatic wait bound.
+
+To test the commit boundary, register the synthetic completion listener before the adapter attaches its own. A later listener allowed the coordinator to continue first. Closing after commit and reopening the database demonstrated why progress callbacks cannot be the ledger. Compare reservations against intercepted requests and inspect every synthetic key, including terminal outcomes.
+
 ## Phase 4C.3 — what survives a tab closing?
 
 A durable reservation records permission to attempt a request. A tab can close before fetch or after Google responds. Keeping the ID pending until settlement makes replay possible without promising exactly-once network delivery. A second tab must wait for the browser lock manager to release ownership. A Web Lock alone cannot prevent an older grant from overwriting a replacement, so every write also checks generation and run identity.
