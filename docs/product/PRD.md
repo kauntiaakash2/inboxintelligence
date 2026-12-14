@@ -1,5 +1,14 @@
 # Product requirements — Inbox Intelligence
 
+## Approved release scope
+
+These are release targets. The Phase 3B reader remains read-only. Each new permission, data transfer or retention policy requires review.
+
+- **V1 — Core product.** Historical mailbox sync with IndexedDB metadata caching, incremental sync, personalized classification, pattern recognition and adaptive processing, compose, reply, forward, send, everyday email management and communication analytics. Prepare for open source, personal alpha and controlled public beta.
+- **V2 — AI intelligence.** Automatic summaries, action and deadline extraction, deep analysis, configurable AI providers, opt-in content indexing, embeddings and hybrid RAG, a conversational email assistant, source-grounded answers and AI evaluation.
+- **V3 — Connected ecosystem.** Google Calendar, Tasks, Drive and Contacts, Notion and other integrations, cross-service intelligence, permission-controlled automation, a Chrome extension and an official Google Workspace add-on.
+- **V4 — SaaS.** Shared authenticated backend, multi-tenant infrastructure, managed storage, background synchronization, cloud AI orchestration, usage metering, subscriptions, monitoring, operational reliability and applicable OAuth verification and compliance.
+
 **2026-12-13 capability update:** The selected-message reader now includes an isolated Formatted view for supported inline HTML, with explicit remote-image consent and user-clicked HTTP(S) links. Readable and Original remain available. This improves layout fidelity in synthetic tests but is not Gmail visual parity; the owner has since reported 22/22 passes on the original message. CID images, attachments, full CSS support and conversation rendering remain outside the current implementation.
 
 Historical Phase 3B acceptance update: selected-message reading is implemented and synthetically verified, while the original real marketing-mail readability case remains unresolved. A synthetic fixture is not a validated product-quality result. Further selection changes require owner-operated structural evidence and regression coverage.

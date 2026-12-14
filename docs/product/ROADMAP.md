@@ -1,5 +1,14 @@
 # Roadmap and evidence gates
 
+## Release sequence
+
+The [PRD](PRD.md#approved-release-scope) defines V1–V4. Existing phase numbers identify engineering tasks within that sequence. Release placement supersedes earlier sequencing proposals.
+
+1. **V1** starts next with historical synchronization and IndexedDB metadata caching after account isolation, retention and deletion review. Follow with incremental sync, adaptive organization, communication analytics and everyday mail workflows including S1/S2. Gate personal alpha and controlled public beta on privacy and reliability evidence. Review licensing before open-source distribution.
+2. **V2** groups I1/I2 and conversational retrieval. Require indexing consent, source attribution and evaluation of accuracy, injection resistance, cost and latency.
+3. **V3** adds integrations, permission-controlled automation, the extension and Workspace add-on. Verify least privilege and revocation per service.
+4. **V4** advances SaaS feasibility to managed operations only after tenant isolation, compliance, metering and reliability reviews. Meet applicable OAuth requirements before any earlier rollout that requires them.
+
 ## Current decision — Phase 3B
 
 The owner reported 22/22 passing checks on the original Coursera message across Formatted, Readable and Original. This clears the single-message functional gate. Earlier failures are historical. No general Gmail parity or accessibility certification follows from this result. The reader includes isolated Formatted display, replacing the earlier R2 proposal for that subset. Checkpoint approval remains separate. Next planned work is initial historical synchronization (original Phase 3), gated on account isolation, retention, deletion and quota design. Incremental synchronization remains original Phase 4. Neither is implemented here.
