@@ -1,12 +1,12 @@
 # Architecture
 
-**Phase 4C.2.** The active session repository now composes [single-attempt discovery and metadata operations](SYNC_DESIGN.md#phase-4c2-request-contract). The future coordinator can reuse these without inheriting session retries. Only pure label and validation helpers are shared with storage. No production database opening or profile bridge activation.
+**Phase 4C.2.** The active session repository now composes [single-attempt discovery and metadata operations](SYNC_DESIGN.md#phase-4c2-request-contract). The [isolated foreground coordinator](HISTORICAL_SYNC.md#phase-4c3-isolated-foreground-coordinator) reuses these without inheriting session retries. Only pure label and validation helpers are shared with storage. No production database opening or profile bridge activation.
 
-**Phase 4B storage boundary.** The [isolated native repository](HISTORICAL_SYNC.md#phase-4b-implemented-subset) is exercised with synthetic test data only. Its injected session resolver is a test seam. The [4C.1 identity bridge](HISTORICAL_SYNC.md#phase-4c1-isolated-gmail-identity-bridge) now supplies a separate verified session resolver. The network importer, cache UI and connection to useMailbox remain future work.
+**Phase 4B storage boundary.** The [isolated native repository](HISTORICAL_SYNC.md#phase-4b-implemented-subset) is exercised with synthetic test data only. Its injected session resolver is a test seam. The [4C.1 identity bridge](HISTORICAL_SYNC.md#phase-4c1-isolated-gmail-identity-bridge) now supplies a separate verified session resolver. The cache UI and connection to useMailbox remain future work.
 
 ## Phase 4A approved design
 
-[ADR 0012](ADR/0012-account-scoped-metadata.md) and the [historical import contract](HISTORICAL_SYNC.md) specify the next local boundary. Existing mailbox state remains in memory. The proposed coordinator accepts a verified session, schedules bounded requests outside storage transactions and publishes only authorized committed projections. The reader and preferences remain separate.
+[ADR 0012](ADR/0012-account-scoped-metadata.md) and the [historical import contract](HISTORICAL_SYNC.md) specify the next local boundary. Existing mailbox state remains in memory. The isolated coordinator accepts a verified session, schedules bounded requests outside storage transactions and publishes only authorized committed projections. The reader and preferences remain separate.
 
 ```mermaid
 flowchart LR

@@ -102,12 +102,17 @@ async function providerError(
       )
     } catch {
       // A denied request never becomes retryable from an unreadable error body.
-      if (status === 403) return new GmailError('forbidden')
+      if (status === 403) return new GmailError('forbidden', wait)
       signal.throwIfAborted()
     }
     const reasons =
       isRecord(body) && isRecord(body.error) ? body.error.errors : null
     if (Array.isArray(reasons) && reasons.length) {
+      if (
+        status === 403 &&
+        reasons.every((r) => isRecord(r) && r.reason === 'dailyLimitExceeded')
+      )
+        return new GmailError('forbidden', wait, false, true)
       if (
         status === 403 &&
         reasons.every(
@@ -129,7 +134,7 @@ async function providerError(
       )
         return new GmailError('invalid_cursor')
     }
-    return new GmailError(status === 403 ? 'forbidden' : 'malformed')
+    return new GmailError(status === 403 ? 'forbidden' : 'malformed', wait)
   }
   void response.body?.cancel().catch(() => {})
   if (status === 401) return new GmailError('unauthorized')
@@ -139,7 +144,7 @@ async function providerError(
 }
 
 // One invocation makes at most one GET. Retry ownership stays with the
-// session repository or a future coordinator that reserves every attempt.
+// session repository or a coordinator that reserves every attempt.
 export class GmailRequests {
   readonly #version: number
   #lists = 0

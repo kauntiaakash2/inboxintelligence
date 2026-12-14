@@ -7,6 +7,8 @@ import {
   entry,
   id,
   root,
+  recoverable,
+  type Job,
   sized,
   summary,
   windowMs,
@@ -20,7 +22,16 @@ import {
   transaction,
   type Stores,
 } from './database'
-import { advance, initial, register, settle, type Outcome } from './job'
+import {
+  gate,
+  ready,
+  type Gate,
+  advance,
+  initial,
+  register,
+  settle,
+  type Outcome,
+} from './job'
 
 async function sha(value: string) {
   const bytes = await crypto.subtle.digest(
@@ -69,12 +80,31 @@ export type Permit = Readonly<{ kind: 'intent' | 'handle' }>
 type Fence = { jobId: string; runId: string }
 type Reservation = { id: string; attempt: number }
 export interface Writer {
+  status(): Pick<
+    Job,
+    | 'stop'
+    | 'limit'
+    | 'listAttempts'
+    | 'reservations'
+    | 'duplicates'
+    | 'retryAfterMs'
+    | 'reason'
+    | 'state'
+    | 'restarts'
+  > & {
+    discovered: number
+    pending: number
+    indexed: number
+    failed: number
+    retryable: number
+  }
+  pageFailure(policy: Gate | 'restart'): Promise<void>
   pending(): Promise<string[]>
   reservePage(): Promise<string | null>
   page(ids: string[], next: string | null): Promise<void>
   reserve(ids: string[]): Promise<Reservation[]>
-  commit(results: Outcome[]): Promise<void>
-  pause(): Promise<void>
+  commit(results: Outcome[], policy?: Gate): Promise<void>
+  pause(policy?: Gate): Promise<void>
 }
 
 // The composition root supplies a trusted session resolver. No UI or live
@@ -501,13 +531,13 @@ export class MailCache {
         const fence = await this.#access(p, true, async (s, a) => {
           const { stats, rows } = await snapshot(s, a)
           const j = a.job
-          ensure(!j.retryAfterMs || j.retryAfterMs <= this.now())
+          ensure(!j.retryAfterMs || j.retryAfterMs <= this.now(), 'busy')
           if (action === 'retry') {
             ensure(
               j.state === 'completedWithFailures' && j.reservations < 20000,
             )
             for (const row of rows) {
-              if (row.state === 'failed' && row.failure !== 'excluded') {
+              if (row.state === 'failed' && recoverable(row.failure)) {
                 await request(
                   s.entries.put({
                     partition: a.key,
@@ -518,6 +548,7 @@ export class MailCache {
                 )
                 stats.pending++
                 stats.failed--
+                stats.retryable--
               }
             }
             ensure(stats.pending > 0)
@@ -530,7 +561,9 @@ export class MailCache {
                 'paused',
                 'interrupted',
                 'recovering',
-              ].includes(j.state),
+              ].includes(j.state) ||
+                (j.state === 'failed' &&
+                  !['invalidPage', 'budget'].includes(j.reason ?? '')),
             )
           // Taking the exclusive lock proves the previous writer is gone.
           // A final reserved attempt may have left the browser before a crash.
@@ -545,8 +578,10 @@ export class MailCache {
               )
               stats.pending--
               stats.failed++
+              stats.retryable++
             }
           }
+          // An explicit claim starts a new round for a lost final list attempt.
           if (j.listAttempts === 3) j.listAttempts = 0
           j.runId = crypto.randomUUID()
           j.reason = null
@@ -558,13 +593,15 @@ export class MailCache {
           const queue = rows
             .filter((row) =>
               action === 'retry'
-                ? row.state === 'failed' && row.failure !== 'excluded'
+                ? row.state === 'failed' && recoverable(row.failure)
                 : row.state === 'pending' && row.attempts < 3,
             )
             .map((row) => row.id)
           ensure(queue.length === stats.pending)
           return {
             queue,
+            job: j,
+            retryable: stats.retryable,
             runId: j.runId,
             jobId: j.jobId,
             pending: stats.pending,
@@ -583,7 +620,13 @@ export class MailCache {
   }
   #writer(
     p: Permit,
-    f: Fence & { pending: number; failed: number; queue: string[] },
+    f: Fence & {
+      job: Job
+      retryable: number
+      pending: number
+      failed: number
+      queue: string[]
+    },
   ) {
     let held = true,
       busy = false
@@ -599,19 +642,68 @@ export class MailCache {
         busy = false
       }
     }
-    const update = <T>(fn: (s: Stores, a: Account) => Promise<T>) =>
-      this.#access(
+    const update = async <T>(fn: (s: Stores, a: Account) => Promise<T>) => {
+      const result = await this.#access(
         p,
         true,
         async (s, a) => {
           ensure(held, 'stale')
           const value = await fn(s, a)
           ensure(held, 'stale')
-          return value
+          return { value, job: a.job }
         },
         f,
       )
+      f.job = result.job
+      return result.value
+    }
     const api: Writer = {
+      status: () => {
+        ensure(held, 'stale')
+        const {
+          stop,
+          limit,
+          listAttempts,
+          reservations,
+          duplicates,
+          retryAfterMs,
+          reason,
+          state,
+          restarts,
+          selectedCount,
+        } = f.job
+        return {
+          stop,
+          limit,
+          listAttempts,
+          reservations,
+          duplicates,
+          retryAfterMs,
+          reason,
+          state,
+          restarts,
+          discovered: selectedCount,
+          pending: f.pending,
+          failed: f.failed,
+          retryable: f.retryable,
+          indexed: selectedCount - f.pending - f.failed,
+        }
+      },
+      pageFailure: (policy) =>
+        serial(async () => {
+          ensure(list)
+          await update(async (_, a) => {
+            const j = a.job
+            if (policy === 'restart') {
+              ensure(j.cursor && !j.restarts)
+              j.restarts++
+              j.cursor = null
+              j.seen = []
+              j.listAttempts = 0
+            } else gate(j, policy)
+          })
+          list = undefined
+        }),
       pending: () =>
         serial(async () => {
           ensure(!list && !group.length)
@@ -623,6 +715,7 @@ export class MailCache {
           const cursor = await update(async (_, a) => {
             const j = a.job
             ensure(j.state === 'discovering' && j.listAttempts < 3)
+            ready(j, this.now(), 1)
             j.reservations++
             j.listAttempts++
             return j.cursor
@@ -649,7 +742,10 @@ export class MailCache {
               }),
             )
             const rows = register(a, known, input, next, hash)
-            await Promise.all(rows.map((row) => request(s.entries.add(row))))
+            // A synchronous add() failure must not orphan earlier request promises.
+            await Promise.all(
+              rows.map(async (row) => request(s.entries.add(row))),
+            )
             advance(a.job, rows.length, f.failed)
             return rows.map((row) => row.id)
           })
@@ -670,6 +766,7 @@ export class MailCache {
           const input = [...ids]
           group = await update(async (s, a) => {
             ensure(a.job.state === 'importing')
+            ready(a.job, this.now(), input.length)
             const reservations: Reservation[] = []
             for (const message of input) {
               const row: unknown = await request(
@@ -686,7 +783,7 @@ export class MailCache {
           })
           return group.map((r) => ({ ...r }))
         }),
-      commit: (results) =>
+      commit: (results, policy) =>
         serial(async () => {
           ensure(
             Array.isArray(results) &&
@@ -699,6 +796,8 @@ export class MailCache {
           } catch {
             throw new CacheError('invalid')
           }
+          const deferred = new Set<string>()
+          let retryable = f.retryable
           const failed = await update(async (s, a) => {
             let failures = f.failed
             for (const [index, result] of input.entries()) {
@@ -711,23 +810,46 @@ export class MailCache {
               entry(row, a)
               const next = settle(a, row, result)
               if (next.state === 'indexed') ensure(next.fetchedAt <= this.now())
-              if (next.state === 'failed') failures++
+              if (next.state === 'pending') {
+                ensure(policy && (policy.until !== null || policy.stop))
+                deferred.add(r.id)
+                continue
+              }
+              if (next.state === 'failed') {
+                failures++
+                if (recoverable(next.failure)) retryable++
+              }
               await request(s.entries.put(next))
             }
-            advance(a.job, f.pending - input.length, failures)
+            advance(a.job, f.pending - input.length + deferred.size, failures)
+            if (policy && a.job.runId) gate(a.job, policy)
+            else if (policy?.until && a.job.state === 'completedWithFailures') {
+              a.job.retryAfterMs = policy.until
+              a.job.reason = 'rate'
+            }
             return failures
           })
+          // Only the exclusive writer that just indexed its own first row
+          // may continue an admission made without references.
+          if (input.length - deferred.size > failed - f.failed)
+            this.#binding(p).emptyOnly = false
+          f.retryable = retryable
           f.failed = failed
-          f.pending -= input.length
+          f.pending -= input.length - deferred.size
           const settled = new Set(group.map((r) => r.id))
-          f.queue = f.queue.filter((k) => !settled.has(k))
+          f.queue = f.queue.filter((k) => !settled.has(k) || deferred.has(k))
           group = []
         }),
-      pause: () =>
+      pause: (policy) =>
         serial(async () => {
           await update(async (_, a) => {
+            if (policy) {
+              ensure(policy.stop)
+              gate(a.job, policy)
+              return
+            }
             a.job.state = 'paused'
-            a.job.reason = 'user'
+            a.job.reason = a.job.retryAfterMs === null ? 'user' : 'rate'
             a.job.runId = null
           })
         }),

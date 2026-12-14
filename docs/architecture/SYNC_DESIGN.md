@@ -1,4 +1,8 @@
-# Gmail synchronization — bounded retrieval implemented; durable sync planned
+# Gmail synchronization — session sample and isolated durable import
+
+## Phase 4C.3 retry ownership
+
+Historical requests use one writer per partition and one group at a time. The largest worker deadline wins, including exposed Retry-After. Three total reservations per round, 1s then 2s plus 0–250ms jitter, 30s maximum automatic delay. No queued work starts while the group settles. Only a unanimous supported rate reason on 403 enables backoff. A unanimous dailyLimitExceeded stops as quota, other denials as permission. A rate-limited final attempt records a recoverable outcome and gates more work. See [recovery](HISTORICAL_SYNC.md#phase-4c3-isolated-foreground-coordinator).
 
 ## Phase 4C.2 request contract
 
@@ -19,7 +23,7 @@ An empty page with a successor continues discovery. No successor means exhausted
 
 The session sample keeps four metadata workers, 100 unique IDs and up to three total attempts per operation. Timeout is 15 seconds per attempt including body streaming. Network failures and timeouts now qualify for bounded retry alongside 429 and 5xx. A 403 is eligible only when every supplied error reason is rateLimitExceeded or userRateLimitExceeded. Permission, daily quota, missing or ambiguous reasons stop. Honor Retry-After delta seconds or HTTP date over the 1s/2s exponential delay with up to 250ms jitter. A wait over 30 seconds stops automatic retry. Missing, malformed, oversized and unavailable individual records contribute to partial failure. Authorization loss ends the sample. The existing selected-only FULL reader owns its separate policy.
 
-The historical caller must use the single-attempt primitives directly. Reserve each attempt before executing, never wrap the session repository in a second retry loop. The future coordinator owns job-wide throttling, durable retry times, crash recovery, non-adjacent cursor cycles and settlement. Request counters count fetch calls. A durable reservation can outlive an interrupted dispatch and is not evidence of network activity.
+The historical caller must use the single-attempt primitives directly. Reserve each attempt before executing, never wrap the session repository in a second retry loop. The isolated coordinator owns job-wide throttling, durable retry times, crash recovery, non-adjacent cursor cycles and settlement. Request counters count fetch calls. A durable reservation can outlive an interrupted dispatch and is not evidence of network activity.
 
 **Phase 4A scope.** Follow the [bounded job and recovery contract](HISTORICAL_SYNC.md#atomic-algorithm-and-recovery) for the first durable implementation. Page selection and durable pending rows advance together. Metadata settles separately in groups of up to four. This refines the page-level sketch below. History markers, replay, tombstones and mailbox reconciliation are later work. The existing session path remains unchanged.
 

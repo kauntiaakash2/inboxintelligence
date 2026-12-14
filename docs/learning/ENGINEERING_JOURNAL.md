@@ -1,5 +1,11 @@
 # Engineering journal
 
+## Phase 4C.3 — what survives a tab closing?
+
+A durable reservation records permission to attempt a request. A tab can close before fetch or after Google responds. Keeping the ID pending until settlement makes replay possible without promising exactly-once network delivery. A second tab must wait for the browser lock manager to release ownership. A Web Lock alone cannot prevent an older grant from overwriting a replacement, so every write also checks generation and run identity.
+
+A synthetic 429 showed why a browser test matters. Cross-origin Retry-After was invisible until the fixture exposed it. Unit Response objects alone cannot demonstrate this behavior. Injecting a synchronous failure in a batch of IndexedDB adds also revealed that earlier promise rejections could escape Promise.all. Wrapping each add in an async mapper keeps synchronous throws and asynchronous aborts observable together.
+
 ## Phase 4C.2 — who retries a failed GET?
 
 Three attempts inside a transport combined with three coordinator attempts could issue nine requests for one message. Keep the primitive single-attempt and put the retry decision in exactly one caller. A reservation records intent before dispatch. A fetch counter records an invocation. Neither proves that Google completed the request.

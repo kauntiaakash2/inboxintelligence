@@ -34,7 +34,7 @@ export function initial(limit: number, now: number): Job {
   }
 }
 export type Outcome = { id: string; attempt: number } & (
-  { metadata: Metadata } | { failure: Failure }
+  { metadata: Metadata } | { failure: Failure } | { defer: true }
 )
 export function settle(a: Account, row: Entry, outcome: Outcome): Entry {
   const key = { partition: a.key, id: row.id }
@@ -46,6 +46,11 @@ export function settle(a: Account, row: Entry, outcome: Outcome): Entry {
     'stale',
   )
   let next: Entry
+  if ('defer' in outcome) {
+    exact(outcome, 'id attempt defer')
+    ensure(outcome.defer === true && row.attempts < 3)
+    return row
+  }
   if ('failure' in outcome) {
     exact(outcome, 'id attempt failure')
     next = {
@@ -122,4 +127,23 @@ export function register(
   j.cursor = j.stop === 'open' ? cursor : null
   if (!j.cursor) j.seen = []
   return rows
+}
+
+export type Gate = {
+  until: number | null
+  stop?: 'permission' | 'quota' | 'invalidPage' | 'network' | 'budget' | 'rate'
+}
+export function gate(j: Job, policy: Gate) {
+  j.retryAfterMs = policy.until
+  j.reason = policy.stop ?? (policy.until === null ? null : 'rate')
+  if (policy.stop) {
+    j.runId = null
+    j.state = policy.stop === 'rate' ? 'paused' : 'failed'
+  }
+}
+export function ready(j: Job, now: number, size: number) {
+  ensure(j.retryAfterMs === null || now >= j.retryAfterMs, 'busy')
+  ensure(j.reservations + size <= 20000)
+  j.retryAfterMs = null
+  j.reason = null
 }

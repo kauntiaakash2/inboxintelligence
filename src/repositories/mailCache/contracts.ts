@@ -51,6 +51,9 @@ const reasons = [
   'interruption',
 ] as const
 export type Failure = (typeof failures)[number]
+export function recoverable(code: Failure) {
+  return code === 'network' || code === 'unavailable' || code === 'uncertain'
+}
 export type Metadata = {
   senderName: string
   senderAddress: string
@@ -236,12 +239,20 @@ export function job(v: unknown): asserts v is Job {
         v.duplicates === 0 &&
         v.restarts === 0,
     )
-  if (v.retryAfterMs !== null) ensure(v.reason === 'rate')
+  if (v.retryAfterMs !== null)
+    ensure(v.reason === 'rate' || v.state === 'failed')
   if (v.state === 'interrupted')
     ensure(v.reason === 'authorization' || v.reason === 'interruption')
   if (v.state === 'failed') ensure(v.reason !== null)
-  if (active || v.state.startsWith('completed'))
-    ensure(v.reason === null && v.retryAfterMs === null)
+  if (active)
+    ensure(v.retryAfterMs === null ? v.reason === null : v.reason === 'rate')
+  if (v.state.startsWith('completed'))
+    ensure(
+      (v.reason === null && v.retryAfterMs === null) ||
+        (v.state === 'completedWithFailures' &&
+          v.reason === 'rate' &&
+          v.retryAfterMs !== null),
+    )
 }
 export function account(v: unknown, key: string): asserts v is Account {
   exact(v, 'key generation enabledAt consentAt expiresAt job')
@@ -290,7 +301,8 @@ export function entry(v: unknown, a: Account): asserts v is Entry {
 export function summary(a: Account, rows: unknown[]) {
   const j = a.job
   ensure(rows.length === j.selectedCount)
-  let indexed = 0,
+  let retryable = 0,
+    indexed = 0,
     failed = 0,
     pending = 0,
     oldest: number | null = null,
@@ -304,8 +316,10 @@ export function summary(a: Account, rows: unknown[]) {
       indexed++
       oldest = Math.min(oldest ?? row.fetchedAt, row.fetchedAt)
       newest = Math.max(newest ?? row.fetchedAt, row.fetchedAt)
-    } else if (row.state === 'failed') failed++
-    else pending++
+    } else if (row.state === 'failed') {
+      failed++
+      if (recoverable(row.failure)) retryable++
+    } else pending++
   }
   ensure(j.reservations >= indexed + failed + j.listAttempts)
   if (j.state === 'importing') ensure(pending > 0)
@@ -318,6 +332,11 @@ export function summary(a: Account, rows: unknown[]) {
   if (j.state === 'completed' || j.state === 'cancelled') ensure(!failed)
   if (j.state === 'completedWithFailures') ensure(failed > 0)
   return {
+    listAttempts: j.listAttempts,
+    retryable,
+    reason: j.reason,
+    retryAfterMs: j.retryAfterMs,
+    restarts: j.restarts,
     discovered: rows.length,
     indexed,
     failed,

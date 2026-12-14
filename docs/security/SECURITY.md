@@ -1,5 +1,9 @@
 # Security design and current limits
 
+## Phase 4C.3 historical boundary
+
+Import sessions are separate from the workspace. Profile and continuity verification precede writer access. Session rotation aborts active requests. Revalidate grant, epoch, generation, retention and run at writes even if invalidation messages are missed. Reject obsolete responses. Progress contains aggregate numbers, states and timing only. Never forward request URLs, provider errors, cursors, message fields or permits to progress observers. A same-origin attacker or browser profile user can access local storage. Cross-tab locks coordinate activity and cannot establish mailbox ownership.
+
 ## Phase 4C.2 GET boundary
 
 The session adapter captures the authorization version when constructed. It checks connected status, version, token clock and caller signal before dispatch, after response and decoding, before retry and before returning data. A stale 401 cannot invalidate a later grant. Only fixed Gmail paths and allowlisted IDs reach GET. Redirects are rejected, cookies omitted, referrers suppressed and caching disabled. Never log request URLs, authorization headers, IDs, cursors or provider errors. [Response bounds and retry policy](../architecture/SYNC_DESIGN.md#phase-4c2-request-contract) cover list and metadata. Identity shares the bounded JSON reader with its original 4 KiB limit. The FULL reader remains separate.

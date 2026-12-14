@@ -1,5 +1,6 @@
 import type { GmailAuthorization } from '../services/gmailAuthorization'
 import { GmailIdentity, IdentityError } from '../services/gmailIdentity'
+import { synchronize, type SyncOptions } from './historicalSync'
 import { MailCache } from './mailCache/repository'
 
 // This isolated composition root never hands out the cache, enrollment
@@ -12,6 +13,26 @@ export class GmailCacheBridge {
     this.#active?.abort()
   }
   async connect(
+    action: 'restore' | 'enable' | 'replace',
+    signal: AbortSignal,
+    limit = 100,
+  ) {
+    const { read, summary, close } = await this.#admit(action, signal, limit)
+    return Object.freeze({ read, summary, close })
+  }
+  async importSession(
+    action: 'restore' | 'enable' | 'replace',
+    signal: AbortSignal,
+    limit = 100,
+  ) {
+    const { run, cancel, summary, close } = await this.#admit(
+      action,
+      signal,
+      limit,
+    )
+    return Object.freeze({ run, cancel, summary, close })
+  }
+  async #admit(
     action: 'restore' | 'enable' | 'replace',
     signal: AbortSignal,
     limit = 100,
@@ -61,7 +82,22 @@ export class GmailCacheBridge {
           : await cache.enable(intent, action, limit)
       if (!identity.current()) throw new IdentityError('cancelled')
       const store = cache
+      const cancellation = new AbortController()
       return Object.freeze({
+        run: (options: SyncOptions) =>
+          synchronize(
+            store,
+            handle,
+            {
+              authorization: this.authorization,
+              signal: AbortSignal.any([lifetime, cancellation.signal]),
+            },
+            options,
+          ),
+        cancel: () => {
+          cancellation.abort()
+          return store.cancel(handle)
+        },
         summary: () => store.summary(handle),
         read: (take?: number, before?: { internalMs: number; id: string }) =>
           store.read(handle, take, before),

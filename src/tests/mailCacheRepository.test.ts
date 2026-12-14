@@ -1,3 +1,5 @@
+import { synchronize, type Progress } from '../repositories/historicalSync'
+import { jsonResponse } from './googleFixtures'
 import { webcrypto } from 'node:crypto'
 import { it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { MailCache, type Writer } from '../repositories/mailCache/repository'
@@ -197,4 +199,320 @@ it('bounds reservations and rejects invalidated job ownership', async () => {
     failure: 'uncertain',
     attempts: 3,
   })
+})
+
+// Compose the real storage writer and GET primitives with a synthetic clock.
+function transport(send: typeof fetch) {
+  const waits: number[] = []
+  const auth = {
+    getSnapshot: () => ({
+      status: 'connected' as const,
+      version: 1,
+      message: '',
+    }),
+    getToken: () => 'synthetic',
+    invalidate: () => controller.abort(),
+  }
+  const timer = {
+    now: () => clock,
+    jitter: () => 0,
+    sleep: async (ms: number) => {
+      waits.push(ms)
+      clock += ms
+    },
+  }
+  const run = (
+    h: Awaited<ReturnType<MailCache['enable']>>,
+    retryFailures = false,
+    progress?: (p: Progress) => void,
+  ) =>
+    synchronize(
+      repo,
+      h,
+      { authorization: auth, signal: controller.signal, fetch: send },
+      { signal: new AbortController().signal, retryFailures, progress },
+      timer,
+    )
+  return { run, waits, timer }
+}
+function page(ids: string[], nextPageToken?: string) {
+  return jsonResponse({ messages: ids.map((id) => ({ id })), nextPageToken })
+}
+function ok(id: string) {
+  return jsonResponse({ id, internalDate: '100' })
+}
+beforeEach(() => {
+  vi.spyOn(Date, 'now').mockImplementation(() => clock)
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+it.each([0, 1, 4, 99, 100, 101, 4999, 5001])(
+  'composes durable ordered pages for %i records',
+  async (total) => {
+    const limit = Math.min(5000, Math.max(1, total))
+    const h = await repo.enable(await repo.prepare(), 'enable', limit)
+    let n = 0
+    const { run } = transport(async (url) => {
+      const u = new URL(String(url))
+      const id = u.pathname.split('/').at(-1)!
+      if (id !== 'messages') return ok(id)
+      const size = Number(u.searchParams.get('maxResults'))
+      const ids = Array.from({ length: Math.min(total - n, size) }, () =>
+        String(n++),
+      )
+      return page(ids, n < total ? String(n) : undefined)
+    })
+    const indexed = Math.min(total, limit)
+    const result = await run(h)
+    expect(result).toMatchObject({
+      indexed,
+      state: 'completed',
+      pending: 0,
+      failed: 0,
+      list: Math.ceil(limit / 100),
+      metadata: indexed,
+      stop: total > limit ? 'cap' : 'exhausted',
+    })
+    expect(result.responses).toBe(result.reservations)
+  },
+  30000,
+)
+it('separates permanent outcomes, retries transient rows only and preserves sibling commits', async () => {
+  const h = await repo.enable(await repo.prepare(), 'enable')
+  let tries = 0
+  const { run, waits } = transport(async (url) => {
+    const id = String(url).split('?')[0]!.split('/').at(-1)!
+    switch (id) {
+      case 'messages':
+        return page(['a', 'b', 'c', 'd', 'e', 'f'])
+      case 'a':
+        return jsonResponse({}, 404)
+      case 'b':
+        return jsonResponse({ id, internalDate: '123', labelIds: ['TRASH'] })
+      case 'c':
+        return jsonResponse({ id, internalDate: '-1' })
+      case 'd':
+        if (++tries <= 3) throw Error('synthetic')
+        return ok(id)
+      case 'e':
+        return jsonResponse({
+          id,
+          internalDate: '1',
+          payload: { headers: [{ name: 'Subject', value: 's'.repeat(32769) }] },
+        })
+      default:
+        return ok(id)
+    }
+  })
+  expect(await run(h)).toMatchObject({
+    indexed: 1,
+    failed: 5,
+    retryable: 1,
+    reservations: 9,
+    metadata: 8,
+    responses: 6,
+    retries: 2,
+  })
+  expect(waits).toEqual([1000, 2000])
+  expect(await run(h, true)).toMatchObject({
+    indexed: 2,
+    failed: 4,
+    retryable: 0,
+    reservations: 10,
+    metadata: 1,
+    list: 0,
+  })
+})
+it('shares a durable deadline across lanes and counts every retry', async () => {
+  const h = await repo.enable(await repo.prepare(), 'enable')
+  let calls = 0
+  const { run, waits } = transport(async (url) => {
+    const id = String(url).split('?')[0]!.split('/').at(-1)!
+    if (id === 'messages') return page(['a', 'b', 'c', 'd', 'e'])
+    if (++calls <= 2)
+      return new Response('', {
+        status: 429,
+        headers: { 'Retry-After': String(calls * 4) },
+      })
+    expect(calls <= 4 || clock >= 8100).toBeTruthy()
+    return ok(id)
+  })
+  expect(await run(h)).toMatchObject({
+    indexed: 5,
+    retries: 2,
+    peak: 4,
+    reservations: 8,
+  })
+  expect(waits).toEqual([8000])
+})
+it('honors last-attempt rate deadline even after completion with failures', async () => {
+  const h = await repo.enable(await repo.prepare(), 'enable')
+  let gets = 0
+  const { run } = transport(async (url) =>
+    String(url).includes('/messages?')
+      ? page(['a'])
+      : ++gets <= 3
+        ? new Response('', { status: 429 })
+        : ok('a'),
+  )
+  expect(await run(h)).toMatchObject({
+    state: 'completedWithFailures',
+    failed: 1,
+    retryable: 1,
+    reason: 'rate',
+  })
+  expect((await run(h, true)).metadata).toBe(0)
+  clock += 2000
+  expect((await run(h, true)).indexed).toBe(1)
+})
+it.each(['dailyLimitExceeded', 'insufficientPermissions'])(
+  'stops an entire round on %s',
+  async (reason) => {
+    const h = await repo.enable(await repo.prepare(), 'enable')
+    const { run } = transport(async (url) =>
+      String(url).includes('/messages?')
+        ? page(['a', 'b', 'c', 'd', 'e'])
+        : jsonResponse({ error: { errors: [{ reason }] } }, 403),
+    )
+    expect(await run(h)).toMatchObject({
+      state: 'failed',
+      pending: 5,
+      metadata: 4,
+      reason: reason === 'dailyLimitExceeded' ? 'quota' : 'permission',
+    })
+  },
+)
+it('requires explicit resume after exhausted list retries and keeps request budget', async () => {
+  const h = await repo.enable(await repo.prepare(), 'enable')
+  let n = 0
+  const { run, waits } = transport(async () =>
+    ++n <= 3 ? jsonResponse({}, 503) : page([]),
+  )
+  expect(await run(h)).toMatchObject({
+    state: 'failed',
+    reason: 'network',
+    reservations: 3,
+  })
+  expect(waits).toEqual([1000, 2000])
+  expect(await run(h)).toMatchObject({
+    state: 'completed',
+    reservations: 4,
+    list: 1,
+  })
+})
+it('rejects nonadjacent cursor cycles and keeps last safe cursor', async () => {
+  const h = await repo.enable(await repo.prepare(), 'enable')
+  let n = 0
+  const { run } = transport(async () => page([], ['A', 'B', 'A'][n++]))
+  expect(await run(h)).toMatchObject({
+    state: 'failed',
+    reason: 'invalidPage',
+    list: 3,
+  })
+  expect((await run(h)).list).toBe(0)
+})
+it('prevents dispatch on expired authorization during durable backoff', async () => {
+  const h = await repo.enable(await repo.prepare(), 'enable')
+  const { run, timer } = transport(async () => jsonResponse({}, 503))
+  timer.sleep = async () => {
+    controller.abort()
+  }
+  await expect(run(h)).rejects.toThrow()
+  expect(
+    (data.controls.get([...data.controls.keys()][1]!) as Account).job
+      .reservations,
+  ).toBe(1)
+})
+it('rejects expired retention at settlement', async () => {
+  const h = await repo.enable(await repo.prepare(), 'enable')
+  const { run } = transport(async () => {
+    clock += windowMs
+    return page(['one'])
+  })
+  await expect(run(h)).rejects.toThrow('locked')
+  expect(data.entries.size).toBe(0)
+})
+it('consumes a lost reservation without inventing a network dispatch', async () => {
+  const h = await repo.enable(await repo.prepare(), 'enable')
+  await repo.withWriter(h, async (w) => {
+    await w.reservePage()
+  })
+  const { run } = transport(async () => page([]))
+  expect(await run(h)).toMatchObject({
+    list: 1,
+    reservations: 2,
+    responses: 1,
+    retries: 1,
+  })
+})
+it('blocks a deferred discovery reservation after reload until explicitly eligible', async () => {
+  const h = await repo.enable(await repo.prepare(), 'enable')
+  let n = 0
+  const { run } = transport(async () =>
+    ++n === 1
+      ? new Response('', { status: 429, headers: { 'Retry-After': '60' } })
+      : page([]),
+  )
+  expect(await run(h)).toMatchObject({
+    state: 'paused',
+    retryAfterMs: 60100,
+    list: 1,
+  })
+  const other = await repo.open(await repo.prepare())
+  await expect(repo.withWriter(other, async () => {})).rejects.toThrow('busy')
+  clock += 60000
+  expect(await run(other)).toMatchObject({
+    state: 'completed',
+    reservations: 2,
+    retries: 1,
+  })
+})
+it('does not advance beyond the remaining budget or oversize provider pages', async () => {
+  const h = await repo.enable(await repo.prepare(), 'enable', 1)
+  const { run } = transport(async () => page(['a', 'b']))
+  expect(await run(h)).toMatchObject({
+    state: 'failed',
+    reason: 'invalidPage',
+    discovered: 0,
+  })
+  const next = await repo.enable(await repo.prepare(), 'replace')
+  const a = [...data.controls.values()][1] as Account
+  a.job.state = 'paused'
+  a.job.reason = 'user'
+  a.job.reservations = 19999
+  expect(await run(next)).toMatchObject({
+    reason: 'budget',
+    pending: 2,
+    reservations: 20000,
+    metadata: 0,
+  })
+})
+it('preserves durable progress at a crash after settlement and before the next page', async () => {
+  const h = await repo.enable(await repo.prepare(), 'enable')
+  await repo.withWriter(h, async (w) => {
+    await w.reservePage()
+    await w.page(['x'], 'next')
+    const r = await w.reserve(['x'])
+    await w.commit([{ ...r[0]!, metadata: metadata() }])
+  })
+  let cursor: string | null = null
+  const { run } = transport(async (url) => {
+    cursor = new URL(String(url)).searchParams.get('pageToken')
+    return page([])
+  })
+  const seen: Progress[] = []
+  expect(await run(h, false, (p) => seen.push(p))).toMatchObject({
+    recoveredInterruptedRun: true,
+    indexed: 1,
+    metadata: 0,
+    reservations: 3,
+  })
+  expect(cursor).toBe('next')
+  expect(
+    seen.every(
+      (p) =>
+        p.discovered === p.indexed + p.pending + p.failed && Object.isFrozen(p),
+    ),
+  ).toBe(true)
 })

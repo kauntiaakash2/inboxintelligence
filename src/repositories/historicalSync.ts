@@ -1,0 +1,294 @@
+import { GmailError } from '../services/gmailErrors'
+import { GmailRequests, retryDelay, type RequestOptions } from './gmailRequests'
+import { abortableDelay } from './gmailEmailRepository'
+import type { MailCache, Permit, Writer } from './mailCache/repository'
+import type { Gate, Outcome } from './mailCache/job'
+import { CacheError, type Failure } from './mailCache/contracts'
+
+type Status = ReturnType<Writer['status']>
+export type Progress = Status & {
+  recoveredInterruptedRun: boolean
+  list: number
+  metadata: number
+  responses: number
+  retries: number
+  active: number
+  peak: number
+  discoveryMs: number
+  metadataMs: number
+  storageMs: number
+  firstBatchMs: number | null
+  elapsedMs: number
+}
+export interface SyncOptions {
+  signal: AbortSignal
+  retryFailures?: boolean
+  progress?: (event: Readonly<Progress>) => void
+}
+type Clock = {
+  now: () => number
+  sleep: typeof abortableDelay
+  jitter: () => number
+}
+const system: Clock = {
+  now: Date.now,
+  sleep: abortableDelay,
+  jitter: Math.random,
+}
+function terminal(error: GmailError): Failure {
+  switch (error.code) {
+    case 'excluded':
+    case 'missing':
+    case 'malformed':
+      return error.code
+    case 'oversized':
+      return 'tooLarge'
+    case 'timeout':
+    case 'network':
+      return 'network'
+    default:
+      return 'unavailable'
+  }
+}
+// All lanes share one barrier. Never shorten a sibling's provider deadline.
+function schedule(
+  error: GmailError,
+  attempt: number,
+  clock: Clock = system,
+): Gate {
+  const automatic = retryDelay(error, attempt, clock.jitter())
+  const delay =
+    automatic ??
+    Math.max(error.retryAfterMs, error.code === 'rate_limited' ? 2000 : 0)
+  const until = delay
+    ? Math.min(8640000000000000, clock.now() + Math.ceil(delay))
+    : null
+  if (error.code === 'forbidden')
+    return { until, stop: error.dailyQuota ? 'quota' : 'permission' }
+  if (automatic !== null) return { until }
+  if (error.transient) return { until, stop: until ? 'rate' : 'network' }
+  return { until, stop: 'invalidPage' }
+}
+
+export async function synchronize(
+  cache: MailCache,
+  permit: Permit,
+  transport: RequestOptions,
+  options: SyncOptions,
+  clock: Clock = system,
+) {
+  const signal = AbortSignal.any([transport.signal, options.signal])
+  const start = performance.now()
+  const metrics = {
+    recoveredInterruptedRun: false,
+    responses: 0,
+    retries: 0,
+    active: 0,
+    peak: 0,
+    discoveryMs: 0,
+    metadataMs: 0,
+    storageMs: 0,
+    firstBatchMs: null as number | null,
+  }
+  const send = transport.fetch ?? fetch
+  const client = new GmailRequests({
+    ...transport,
+    signal,
+    fetch: async (...args) => {
+      const response = await send(...args)
+      metrics.responses++
+      return response
+    },
+  })
+  async function storage<T>(op: () => Promise<T>) {
+    const t = performance.now()
+    try {
+      return await op()
+    } finally {
+      metrics.storageMs += performance.now() - t
+    }
+  }
+  function publish(status: Status) {
+    const event = Object.freeze({
+      ...status,
+      ...metrics,
+      ...client.attempts,
+      elapsedMs: performance.now() - start,
+    })
+    try {
+      options.progress?.(event)
+    } catch {
+      /* An observer cannot own the writer. */
+    }
+    return event
+  }
+  client.check()
+  const before = await storage(() => cache.summary(permit))
+  function statusOf(s: typeof before): Status {
+    const {
+      limit,
+      stop,
+      reason,
+      state,
+      restarts,
+      reservations,
+      listAttempts,
+      retryAfterMs,
+      discovered,
+      duplicates,
+      pending,
+      indexed,
+      failed,
+      retryable,
+    } = s
+    return {
+      limit,
+      stop,
+      reason,
+      state,
+      restarts,
+      reservations,
+      listAttempts,
+      retryAfterMs,
+      discovered,
+      duplicates,
+      pending,
+      indexed,
+      failed,
+      retryable,
+    }
+  }
+  if (before.retryAfterMs && before.retryAfterMs > clock.now())
+    return publish(statusOf(before))
+  if (
+    before.state === 'cancelled' ||
+    (before.state.startsWith('completed') &&
+      (!options.retryFailures || !before.retryable)) ||
+    (before.state === 'failed' &&
+      (before.reason === 'budget' || before.reason === 'invalidPage'))
+  )
+    return publish(statusOf(before))
+  async function discover(w: Writer) {
+    const cursor = await storage(w.reservePage)
+    const { limit, discovered, listAttempts, restarts } = w.status()
+    client.check()
+    const t = performance.now()
+    if (listAttempts > 1) metrics.retries++
+    try {
+      const page = await client.listPage(
+        Math.min(100, limit - discovered),
+        cursor ?? undefined,
+      )
+      metrics.discoveryMs += performance.now() - t
+      client.check()
+      await storage(() => w.page(page.ids, page.next))
+    } catch (error) {
+      if (error instanceof CacheError && error.code === 'invalid') {
+        await storage(() => w.pageFailure({ stop: 'invalidPage', until: null }))
+        return
+      }
+      if (!(error instanceof GmailError)) throw error
+      metrics.discoveryMs += performance.now() - t
+      client.check()
+      await storage(() =>
+        w.pageFailure(
+          error.code === 'invalid_cursor' && cursor && !restarts
+            ? 'restart'
+            : schedule(error, listAttempts, clock),
+        ),
+      )
+    }
+  }
+  async function hydrate(w: Writer) {
+    const ids = await storage(w.pending)
+    if (w.status().reservations + ids.length > 20000) {
+      await storage(() => w.pause({ stop: 'budget', until: null }))
+      return
+    }
+    const batch = await storage(() => w.reserve(ids))
+    client.check()
+    const gate: Gate = { until: null }
+    const t = performance.now()
+    const outcomes = await Promise.all(
+      batch.map(async (r): Promise<Outcome> => {
+        metrics.active++
+        metrics.peak = Math.max(metrics.peak, metrics.active)
+
+        try {
+          client.check()
+          if (r.attempt > 1) metrics.retries++
+          const pending = client.metadata(r.id)
+          publish(w.status())
+          return { ...r, metadata: await pending }
+        } catch (error) {
+          if (!(error instanceof GmailError)) throw error
+          if (error.code === 'unauthorized' || error.code === 'cancelled')
+            throw error
+          if (error.transient || error.code === 'forbidden') {
+            const decision = schedule(error, r.attempt, clock)
+            if (decision.until)
+              gate.until = Math.max(decision.until, gate.until ?? 0)
+            if (decision.stop === 'permission' || decision.stop === 'quota')
+              gate.stop = decision.stop
+            else if (decision.stop === 'rate') gate.stop ??= 'rate'
+            if (r.attempt < 3) return { ...r, defer: true }
+          }
+          return { ...r, failure: terminal(error) }
+        } finally {
+          metrics.active--
+        }
+      }),
+    )
+    metrics.metadataMs += performance.now() - t
+    client.check()
+    const previous = w.status().indexed
+    await storage(() => w.commit(outcomes, gate))
+    if (metrics.firstBatchMs === null && w.status().indexed > previous)
+      metrics.firstBatchMs = performance.now() - start
+  }
+  let last: Progress | undefined
+  const claimStart = performance.now()
+  await cache.withWriter(
+    permit,
+    async (w) => {
+      metrics.storageMs += performance.now() - claimStart
+      metrics.recoveredInterruptedRun = [
+        'importing',
+        'discovering',
+        'recovering',
+        'interrupted',
+      ].includes(before.state)
+      for (;;) {
+        const status = w.status()
+        last = publish(status)
+        if (status.state !== 'discovering' && status.state !== 'importing')
+          return
+        try {
+          client.check()
+          if (status.reservations >= 20000) {
+            await storage(() => w.pause({ stop: 'budget', until: null }))
+            continue
+          }
+          if (status.retryAfterMs && status.retryAfterMs > clock.now()) {
+            await clock.sleep(status.retryAfterMs - clock.now(), signal)
+            continue
+          }
+          if (status.pending) await hydrate(w)
+          else await discover(w)
+        } catch (error) {
+          if (
+            !options.signal.aborted ||
+            transport.signal.aborted ||
+            error instanceof CacheError
+          )
+            throw error
+          await storage(() => w.pause())
+          last = publish(w.status())
+          return
+        }
+      }
+    },
+    options.retryFailures ? 'retry' : 'claim',
+  )
+  return last ?? publish(statusOf(await storage(() => cache.summary(permit))))
+}

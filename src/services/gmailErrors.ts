@@ -35,6 +35,7 @@ export class GmailError extends Error {
     readonly code: GmailErrorCode,
     readonly retryAfterMs = 0,
     readonly transient = false,
+    readonly dailyQuota = false,
   ) {
     super(descriptions[code])
     this.name = 'GmailError'
