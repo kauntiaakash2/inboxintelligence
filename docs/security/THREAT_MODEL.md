@@ -1,5 +1,9 @@
 # STRIDE threat model
 
+## Phase 4C.1 identity races
+
+An attacker or delayed request could otherwise confuse one session with another. The isolated bridge rejects stale grant versions before interpreting a response, including a 401. Cross-tab clear and replacement rotate the root epoch. A permit also requires the exact account generation and a current retention window. Empty-cache access rechecks the indexed count on every operation. Broadcast timing is never evidence of authorization. Never expose the synthetic resolver, challenge callbacks, raw references or storage handles to the UI. A compromised origin can still read storage. The future workspace must drop previously displayed data when the session ends.
+
 ## Residual risk after Phase 3B verification
 
 Spoofing remains possible through sender styling, deceptive labels and redirects. No trust decision should use the link label or a valid scheme. Direct HTTPS image requests after consent can identify the user or contact reachable hosts. Tiny-image checks cannot detect every beacon. Synthetic Chromium probes covered foreign markup, CSS loads, alternate sources, forms, opener isolation, referrers and consent reset. Input and output ceilings bound accepted documents but cannot guarantee constant parse time or cap browser layout and image-decoding costs.

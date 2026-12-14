@@ -47,8 +47,17 @@ async function snapshot(s: Stores, a: Account) {
   const rows: Entry[] = await request(s.entries.getAll(range(a.key), 5001))
   return { rows, stats: summary(a, rows) }
 }
-type Session = { email: string; signal: AbortSignal; continuity: boolean }
+type Session = {
+  email: string
+  signal: AbortSignal
+  continuity: boolean
+  verify?: (
+    refs: readonly { id: string; internalMs: number }[],
+    recheck: () => Promise<void>,
+  ) => Promise<void>
+}
 type Binding = {
+  emptyOnly?: boolean
   session: Session
   key: string
   epoch: string
@@ -136,7 +145,8 @@ export class MailCache {
       !session.signal.aborted &&
         live?.signal === session.signal &&
         live.email === session.email &&
-        live.continuity === session.continuity,
+        live.continuity === session.continuity &&
+        live.verify === session.verify,
       'locked',
     )
   }
@@ -156,12 +166,15 @@ export class MailCache {
         : this.#lifetime.signal,
     )
   }
-  async prepare() {
+  // Capture the root before a remote identity lookup. No IDB transaction
+  // survives across the resolver or challenge callbacks.
+  async prepare(resolveProfile?: () => Promise<void>) {
+    const start = await this.#tx(false, epoch)
+    await resolveProfile?.()
     const session = this.resolve()
     ensure(session && address(session.email), 'locked')
     const { signal, email, continuity } = session
     this.#check(session)
-    const start = await this.#tx(false, epoch, signal)
     const key = await sha(
       'inbox-intelligence/gmail/v1/' + location.origin + '\0' + email,
     )
@@ -182,7 +195,7 @@ export class MailCache {
     this.#check(session)
     return this.#permit(
       {
-        session: { email, signal, continuity },
+        session: { email, signal, continuity, verify: session.verify },
         key,
         generation,
         epoch: start,
@@ -240,8 +253,43 @@ export class MailCache {
   }
   async open(intent: Permit) {
     const b = this.#binding(intent, 'intent')
-    ensure(b.generation && b.continuity === true, 'locked')
-    const handle = this.#permit(b, 'handle')
+    ensure(b.generation, 'locked')
+    const verify = b.session.verify
+    if (!verify) ensure(b.continuity === true, 'locked')
+    // Keep this capability private until admission finishes. Only minimal
+    // challenge pairs leave the transaction. Never await Gmail inside it.
+    const binding: Binding = { ...b }
+    const handle = this.#permit(binding, 'handle')
+    if (verify) {
+      const refs = await this.#access(handle, false, async (s, a) => {
+        const refs: { id: string; internalMs: number }[] = []
+        const bounds = range(a.key)
+        ensure((await request(s.entries.count(bounds))) === a.job.selectedCount)
+        // Stop at three indexed records. Avoid materializing the mailbox
+        // before admission, including when pending rows sort first.
+        return new Promise<typeof refs>((resolve, reject) => {
+          const r = s.entries.openCursor(bounds)
+          r.onerror = () => reject(new CacheError('unavailable'))
+          r.onsuccess = () => {
+            try {
+              const cursor = r.result
+              if (!cursor) return resolve(refs)
+              const row: unknown = cursor.value
+              entry(row, a)
+              if (row.state === 'indexed')
+                refs.push({ id: row.id, internalMs: row.internalMs })
+              if (refs.length === 3) resolve(refs)
+              else cursor.continue()
+            } catch (e) {
+              reject(e)
+            }
+          }
+        })
+      })
+      if (refs.length)
+        await verify(refs, () => this.#access(handle, false, async () => {}))
+      else binding.emptyOnly = true
+    }
     await this.summary(handle)
     return handle
   }
@@ -260,6 +308,14 @@ export class MailCache {
         ensure(a.generation === b.generation, 'stale')
         const now = this.now()
         ensure(now >= a.consentAt && now < a.expiresAt, 'locked')
+        // A tab admitted without a challenge must verify again after
+        // another writer supplies the first indexed message.
+        if (b.emptyOnly)
+          ensure(
+            (await request(s.entries.index('byDate').count(range(a.key)))) ===
+              0,
+            'stale',
+          )
         if (fence)
           ensure(
             a.job.jobId === fence.jobId && a.job.runId === fence.runId,

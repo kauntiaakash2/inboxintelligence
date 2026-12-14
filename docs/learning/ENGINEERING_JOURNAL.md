@@ -1,5 +1,11 @@
 # Engineering journal
 
+## Phase 4C.1 — a successful response can already be obsolete
+
+A delayed HTTP 401 from mailbox A must not disconnect B. Check the initiating grant version before interpreting status. A valid challenge can also outlive its cache generation. Recheck durable controls after the network round trip. One subtle case arises when an empty cache gains its first row in another tab. A permit issued without a challenge must lose access at that point.
+
+The first browser run failed while mocked fetch passed. Calling fetch as a class property supplied the class instance as receiver. Invoking the extracted function directly fixed native Chromium dispatch. Keep browser evidence alongside injected transport tests.
+
 ## Phase 4B — testing the commit boundary
 
 A successful IndexedDB put can still roll back. The browser test aborts after the root write succeeds and verifies the previous mailbox remains intact. A second test interrupts the tab after its third reservation. The next writer records an uncertain outcome and requires an explicit retry. Recovery also needs a way to rediscover pending IDs after reload. The writer now supplies up to four from the validated snapshot.

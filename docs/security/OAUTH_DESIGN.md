@@ -1,5 +1,14 @@
 # Google authorization — Phase 2 implementation
 
+## Phase 4C.1 identity requests
+
+Isolated and tested only with synthetic responses. The existing authorization service requests gmail.readonly and checks the grant. The bridge never prompts, refreshes or stores credentials. Google documents read-only support for [users.getProfile](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users/getProfile) and [users.messages.get](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/get). The [Message resource](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages) represents internalDate as a string.
+
+- GET `/gmail/v1/users/me/profile?fields=emailAddress` on gmail.googleapis.com. Require one exact field and a valid address ≤320 UTF-8 bytes. Keep case and aliases unchanged.
+- At most three sequential GETs to `/gmail/v1/users/me/messages/{id}?format=METADATA&fields=id,internalDate`. Require only these fields, exact ID and exact numeric millisecond match. Only a 404 advances. Never request headers, bodies or attachments for identity.
+- Each request uses a current bearer, redirect error, credentials omitted, no referrer, no-store, a 15-second timeout and a 4,096-byte streamed limit. Reject malformed JSON, invalid UTF-8 and unexpected fields. Discard error bodies. A current 401 invalidates the grant. An old 401 cannot invalidate a newer grant. 403 denies access. 429 stops the attempt and delays explicit retries on that bridge by Retry-After or a one-second minimum. The delay is memory-only. Network, timeout and 5xx failures leave access locked until explicit retry. No automatic retry loop or account inference.
+- No new identity scope. Profile address and message continuity are evidence under one grant. Renaming, reassignment, deletion and transient errors remain limitations. Review immutable identity before public use.
+
 Status: implemented and verified with mocked SDK/API services. Real Google consent/mailbox test awaits explicit owner approval. No Google project setting, secret, verification status or external account was modified. Reviewed 2026-11-02 against official sources below.
 
 ## Public client and least privilege
