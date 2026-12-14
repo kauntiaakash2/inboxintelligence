@@ -1,5 +1,21 @@
 # Phase 3B final release audit
 
+## CI reproducibility follow-up after publication
+
+The owner separately authorized publication of a7c810b and these follow-ups on the feature branch. PR #1 targets main. Merge and deployment require separate approval. The older approval and inventory below refer to the original checkpoint.
+
+The [push](https://github.com/kauntiaakash2/inboxintelligence/actions/runs/49201795802) and [pull request](https://github.com/kauntiaakash2/inboxintelligence/actions/runs/49202175121) logs show npm ci EUSAGE on Node 24.22.3 with npm 11.19.1. The runner stopped before formatting, type checking, lint, coverage or build. This was dependency resolution, independent of minimatch.
+
+### Why npm requested 1.11.3 but the fix records 1.11.1
+
+The chain is @tailwindcss/vite → @tailwindcss/oxide → optional @tailwindcss/oxide-wasm32-wasi (all 4.3.3). Linux x64 glibc installs the native oxide-linux-x64-gnu binding. The lock must still describe the WASM package. Its bundle declares six dependencies including @emnapi/core and @emnapi/runtime at ^1.11.1. The original main lock had no nested bundle records. The feature checkpoint recorded four of six, including @napi-rs/wasm-runtime 1.1.4 whose two ^1.7.1 peers were missing.
+
+On the same host, npm 11.19.1 logged attempted root placement of both peers at 1.11.3 and rejected the virtual lock. Main installed successfully. A disposable control omitting just the incomplete peer consumer from the original feature lock also installed successfully. That control was discarded as a solution. npm 11.6.2 accepted the partial lock and left the missing entries absent on a clean lock-only install. This establishes the triggering graph and npm-version dependence without attributing the original omission to a particular historical command. The cross-spawn security update remains at 7.1.2.
+
+In an empty directory with the original two manifests, Node 24.22.3 and npm 11.19.1, run `npm install --package-lock-only --ignore-scripts --no-audit --no-fund`. The resulting lock passed both original toolchains. The repair retained only its two new nested records. The other output changed 25 peer flags and removed two root entries, which were unnecessary changes for this repair. Verified the published oxide WASM archive against its locked SHA-512 integrity and read both bundled manifests. Both contain 1.11.1. Core uses wasi-threads 1.2.2 and both use tslib ^2.4.0. These dev, optional, inBundle records inherit archive integrity. No standalone download URL, fabricated integrity or unrelated dependency update is needed.
+
+Keep .nvmrc at 24 and the existing Node engine range to allow supported patch updates. Keep npm ci in CI. For lock maintenance use the CI npm reference 11.19.1 in isolation and test both toolchain pairs in [verification](VERIFICATION.md). Record exact versions when they change. A fixed old runtime would hide the mismatch. No global installation, workflow, application, OAuth or production dependency change is involved.
+
 ## Owner approval — local checkpoint only
 
 The owner approved the reviewed 65 paths and the approval records in this report and VERIFICATION.md after reporting 22/22 real Gmail checks passed. The owner explicitly accepted GHSA-g3hv-75wg-m249 and GHSA-c859-jr93-m5j4 under the lint-only exposure assumptions below. The full dependency audit remains a failure with 13 moderate entries. Reassess any new finding or change in exposure before proceeding.

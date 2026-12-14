@@ -1,5 +1,31 @@
 # Verification record
 
+## Clean installation follow-up for PR #1
+
+Reproduced with fresh directories containing only the two manifests, no node_modules, ordinary `npm ci` with scripts enabled, default hoisting, no omission or legacy peer flags and a shared temporary download cache. WSL2 Ubuntu 22.04.5 Linux x64 glibc matches the runner architecture, not its Ubuntu 26.04 image. The reference pair used a temporary node-linux-x64 binary and npm CLI. No global toolchain changes.
+
+| Node    | npm     | a7c810b exit      | Repaired exit     |
+| ------- | ------- | ----------------- | ----------------- |
+| 24.13.0 | 11.6.2  | 0 (266 installed) | 0 (266 installed) |
+| 24.22.3 | 11.6.2  | 0 (266 installed) | 0 (266 installed) |
+| 24.13.0 | 11.19.1 | 1 (EUSAGE)        | 0 (264 installed) |
+| 24.22.3 | 11.19.1 | 1 (EUSAGE)        | 0 (264 installed) |
+
+Both failures reported missing @emnapi/core and @emnapi/runtime 1.11.3. The [dependency investigation](PHASE_3B_FINALIZATION_REPORT.md#ci-reproducibility-follow-up-after-publication) explains the two 1.11.1 bundle records. SHA-256 of package-lock.json before and after, respectively, was `3c3c98a309a881101d3c86b933f8aa71fd3ea7ce179da006f1053980af6fca0d` and `a19eba926cdcf9ed3b8fd809c512abd6c83e09c39cb50fc0abc42742028d0348`. All four installs preserved the repaired hash.
+
+On both observed pairs, `npm ls --all` exited 0. Older npm also installed root wasi-threads and tslib as extraneous. The native GNU binding and cross-spawn 7.1.2 remained in both trees. `npm audit --omit=dev --json` exited 0 with no findings. `npm audit --json` exited 1 with nine moderate lint entries, zero high or critical, and only the two accepted minimatch advisories. A fresh audit of the unchanged checkpoint also returned nine, so the historical 13-to-nine difference cannot be attributed to this patch.
+
+Regression on the clean 24.22.3 / 11.19.1 install used the tracked source from a7c810b and the repaired lock. Exit 0 for `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm test` (306/306), `npm run test:coverage` (306/306, statements 93.98%, branches 90.11%, functions 95.73%, lines 95.83%), `npm run test:e2e -- --workers=3` (52/52), `npm run build` and `git diff --check`. The prior owner-operated Gmail 22/22 result remains historical. No runtime dependency or application code changed.
+
+A production build without a client ID succeeded but the intercepted preview suite exited 1. All 32 failures waited for Authorize Gmail and 17 passed. Unlike the development server, a static preview needs its synthetic client ID at build time. In a clean checkout without .env.local, use these commands for mocked preview verification.
+
+```bash
+VITE_GOOGLE_CLIENT_ID=browser-test-public-client npm run build
+npx playwright test --config playwright.preview.config.ts --workers=3
+```
+
+Both commands exited 0 on rerun. All 49 production-preview scenarios passed with the dummy build value and intercepted Google services.
+
 ## Phase 3B release audit — 2026-12-14
 
 The owner reported 22/22 passes for one real Coursera message. Synthetic final verification passed 306 tests, 52 development and 49 production-preview Chromium scenarios. Statement coverage was 93.98%. Production audit found zero advisories. The full audit exited 1 with 13 moderate development entries from two minimatch advisories. The [release ledger](PHASE_3B_FINALIZATION_REPORT.md#verification-ledger) records the scope, commands, interrupted browser context, lockfile retry, results and residual risks. The owner approved the local checkpoint only and accepted both minimatch risks under the documented lint-only assumptions. The full audit remains failed. The single-message result does not extend to unsupported MIME, image or stylesheet formats. No publication, merge or deployment is authorized.
