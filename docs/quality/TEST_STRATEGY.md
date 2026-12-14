@@ -70,7 +70,7 @@ readability.spec runs against intercepted Google services at desktop/mobile widt
 
 ## Phase 4 verification matrix
 
-**Planned, unexecuted.** Use the [contract](../architecture/HISTORICAL_SYNC.md). Extend src/tests/gmailAuthorization, gmailRepository, gmailUi, preferences, logic, readerRepository and readerUi test families. Reuse intercepted browser-tests/gmail.spec.ts, reader.spec.ts and formatted.spec.ts. Reject unexpected network routes. No real provider credentials, traces or mailbox screenshots.
+**Partially exercised in 4B.** See [verification](VERIFICATION.md#phase-4b-storage). Browser tests use an isolated Vite module import. Vitest uses pure codecs and a transaction port double. All network and live-account scenarios remain planned for Phase 4. Use the [contract](../architecture/HISTORICAL_SYNC.md). Extend src/tests/gmailAuthorization, gmailRepository, gmailUi, preferences, logic, readerRepository and readerUi test families. Reuse intercepted browser-tests/gmail.spec.ts, reader.spec.ts and formatted.spec.ts. Reject unexpected network routes. No real provider credentials, traces or mailbox screenshots.
 
 Generate deterministic IDs by ordinal, two accounts sharing IDs but distinct synthetic canaries, equal-date ties, fixed clocks and injected jitter. Sizes 0, 1, 4, 99, 100, 101, 4,999, 5,000 and 5,001. Exercise both short and full pages. Use barriers at request, individual write and transaction complete, never sleeps for ordering.
 

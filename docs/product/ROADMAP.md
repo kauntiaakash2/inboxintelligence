@@ -13,7 +13,7 @@ The [PRD](PRD.md#approved-release-scope) defines V1–V4. Existing phase numbers
 
 Phase 3B is integrated. Phase 4A–4G is the V1 delivery sequence for the original Phase 3 historical import and the storage portion of original Phase 4. The original numbered roadmap below remains a historical reference. Its complete-enumeration goal is outside this bounded slice. Incremental History replay retains its separate gate, followed by the original Phase 5 pattern work.
 
-Each step requires the preceding review. The 4A design is approved. Implementation follows separately. [Verification matrix](../quality/TEST_STRATEGY.md#phase-4-verification-matrix).
+Each step requires the preceding review. The 4A design is approved. 4B storage primitives are implemented in isolation with synthetic tests and await checkpoint approval. Live integration remains deferred. [Verification matrix](../quality/TEST_STRATEGY.md#phase-4-verification-matrix).
 
 | Step | Scope                                                                             | Exit evidence                                                                                           |
 | ---- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |

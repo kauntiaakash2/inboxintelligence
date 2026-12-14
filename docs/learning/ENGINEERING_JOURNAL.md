@@ -1,5 +1,11 @@
 # Engineering journal
 
+## Phase 4B — testing the commit boundary
+
+A successful IndexedDB put can still roll back. The browser test aborts after the root write succeeds and verifies the previous mailbox remains intact. A second test interrupts the tab after its third reservation. The next writer records an uncertain outcome and requires an explicit retry. Recovery also needs a way to rediscover pending IDs after reload. The writer now supplies up to four from the validated snapshot.
+
+Web Lock release may lag tab closure. Wait for the browser lock manager to report release before asserting takeover. Application authorization loss maps to locked even when IDB reports an abort. Vitest exercises the repository through a narrow transaction double. Chromium checks actual persistence, completion, rollback and lock semantics. Neither establishes live Gmail account continuity.
+
 ## Phase 4A — why a cursor alone loses work
 
 Imagine a browser closes after saving the second page token but before downloading the first page. Restarting at page two silently loses messages. The [proposed contract](../architecture/HISTORICAL_SYNC.md) commits selected IDs and the next cursor together, then replaces pending rows in small groups. This adds writes but bounds replay and avoids waiting on Gmail inside an IndexedDB transaction. Retrying a GET is safe only when its result still belongs to the current account and job. Interview exercise — explain why an abort signal saves network work while a generation check prevents a delayed response from recreating deleted data. Prove each property by delaying a synthetic response across a purge and reopening the database. No importer was built here.

@@ -1,5 +1,7 @@
 # Domain and storage model
 
+**4B implemented in isolation.** See [storage subset](HISTORICAL_SYNC.md#phase-4b-implemented-subset). The strict codecs in `src/repositories/mailCache/contracts.ts` use Account with mandatory Job, an explicit consentAt in addition to enabledAt, and three mutually exclusive Entry shapes. No production mailbox records are persisted.
+
 **Phase 4A proposal.** The [exact entry and checkpoint allowlists](HISTORICAL_SYNC.md#physical-schema-and-validation) take precedence for the first cache. EmailMessage and the existing SyncJob and SyncCheckpoint interfaces are unsuitable for direct persistence. Broader indexes and derived tables below are longer-term candidates. One control record owns one job per partition. Each selected ID has a single pending, failed or indexed row. Thread IDs, classification results, snippets and reader fields are excluded.
 
 The TypeScript contract is `src/domain/models.ts`. Existing source fields below are implemented unless explicitly marked planned. Default instances are synthetic; optional Gmail instances are real after explicit authorization, while automated tests use only fake Gmail data; privacy classifications describe real equivalents. Message IDs and history IDs are strings: never parse provider IDs into JavaScript numbers.

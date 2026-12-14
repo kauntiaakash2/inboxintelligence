@@ -1,5 +1,7 @@
 # Architecture
 
+**Phase 4B storage boundary.** The [isolated native repository](HISTORICAL_SYNC.md#phase-4b-implemented-subset) is exercised with synthetic test data only. Its injected session resolver is a test seam. The profile verifier, network coordinator, cache UI and connection to useMailbox remain future work.
+
 ## Phase 4A approved design
 
 [ADR 0012](ADR/0012-account-scoped-metadata.md) and the [historical import contract](HISTORICAL_SYNC.md) specify the next local boundary. Existing mailbox state remains in memory. The proposed coordinator accepts a verified session, schedules bounded requests outside storage transactions and publishes only authorized committed projections. The reader and preferences remain separate.
