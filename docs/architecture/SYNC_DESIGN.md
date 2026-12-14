@@ -1,5 +1,7 @@
 # Gmail synchronization — bounded retrieval implemented; durable sync planned
 
+**Phase 4A scope.** Follow the [bounded job and recovery contract](HISTORICAL_SYNC.md#atomic-algorithm-and-recovery) for the first durable implementation. Page selection and durable pending rows advance together. Metadata settles separately in groups of up to four. This refines the page-level sketch below. History markers, replay, tombstones and mailbox reconciliation are later work. The existing session path remains unchanged.
+
 Phase 2 implements bounded list/get metadata retrieval with session memory. Full discovery, durable checkpoints, history replay and reconciliation below remain planned. This design prioritizes complete indexing and minimized retrieval depth. **Adaptive fetching decides depth and order, never whether a discovered message gets indexed.**
 
 ## Endpoint responsibilities

@@ -1,5 +1,9 @@
 # Engineering journal
 
+## Phase 4A — why a cursor alone loses work
+
+Imagine a browser closes after saving the second page token but before downloading the first page. Restarting at page two silently loses messages. The [proposed contract](../architecture/HISTORICAL_SYNC.md) commits selected IDs and the next cursor together, then replaces pending rows in small groups. This adds writes but bounds replay and avoids waiting on Gmail inside an IndexedDB transaction. Retrying a GET is safe only when its result still belongs to the current account and job. Interview exercise — explain why an abort signal saves network work while a generation check prevents a delayed response from recreating deleted data. Prove each property by delaying a synthetic response across a purge and reopening the database. No importer was built here.
+
 ## 2026-12-14 — release review
 
 The owner reported 22/22 passing checks on the original Coursera message across Formatted, Readable and Original. This clears the single-message functional gate. Earlier failures are historical. No general Gmail parity or accessibility certification follows from this result. The review uncovered an additive mixed-section case outside that evidence. A failing component test showed the missing deadline in the default view. Choosing combined text fixed it without altering the decoded source. The dependency review traced the initial 14 findings to five advisories and separated Windows tooling from browser exposure.

@@ -1,5 +1,9 @@
 # Verification record
 
+## Phase 4A — design review only
+
+Base `0e7b1e6` on `feat/historical-sync`. Reviewed session authorization, metadata projection, reader lifecycle, preferences, metrics and existing synthetic test boundaries against [the proposed contract](../architecture/HISTORICAL_SYNC.md). The first formatting pass flagged five Markdown files. Use `npm run format:check`, local link validation and `git diff --check` for documentation review. No new runtime verification is implied. Owner approved separate disconnect, deletion and revocation, up to three continuity references and explicit 30-day renewal. The [Phase 4 matrix](TEST_STRATEGY.md#phase-4-verification-matrix) is unexecuted. Prior Phase 3B results do not validate storage, multi-tab isolation or recovery.
+
 ## Local-first CI policy
 
 The prior push and PR runs below are historical. Standard verification now runs on PRs targeting main or manual dispatch. It checks a clean npm ci installation, formatting, TypeScript, ESLint, the complete unit/component suite and a production build. Superseded runs cancel within a PR or manual ref and mode. Cached npm downloads never replace lock validation.
