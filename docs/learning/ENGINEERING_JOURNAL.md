@@ -1,5 +1,39 @@
 # Engineering journal
 
+## 2026-12-14 — release review
+
+The owner reported 22/22 passing checks on the original Coursera message across Formatted, Readable and Original. This clears the single-message functional gate. Earlier failures are historical. No general Gmail parity or accessibility certification follows from this result. The review uncovered an additive mixed-section case outside that evidence. A failing component test showed the missing deadline in the default view. Choosing combined text fixed it without altering the decoded source. The dependency review traced the initial 14 findings to five advisories and separated Windows tooling from browser exposure.
+
+## 2026-12-14 — crossing the frame boundary
+
+A white message remained bright in a dark workspace because the isolated document could follow the browser’s preferred scheme. The parent now passes only the resolved scheme into the generated document. React subscribes to changes on the document root. A filter would also invert photos and logos. Mapping surface and ink separately keeps images intact and leaves alignment alone.
+
+The browser test changes the root scheme on an open synthetic email and samples rendered colors inside the frame. A check on the parent alone would miss the bug. The landing checks likewise compare actual gutters and activate preview rows at narrow and wide widths.
+
+## 2026-12-13 — safe formatted email is a separate representation
+
+The source reader had two representations: simplified text and unchanged decoded MIME text. Neither could preserve table alignment, clickable links or pictures. A third, sanitized Formatted representation now lives only in active memory. The parser emits allowlisted HTML, while a sandboxed iframe and CSP isolate browser rendering. This is defense in depth: escaping/allowlisting prevents markup injection; sandbox denies scripts and same-origin access; CSP denies network resources by default. The controls do not make a sender trustworthy. Remote images reveal client information when explicitly enabled, so image consent is separate from Gmail read consent.
+
+The first browser run caught an important regression: a text message with an image-only HTML sibling opened Formatted and hid the good plain body. A visible-text gate repaired that case. A second gate keeps Readable as default when the visual alternative may omit material facts. This illustrates why MIME alternatives are not always semantically identical and why negative regression cases matter. We can verify synthetic layout and network behavior, but only the owner can validate the original real message; exact Gmail rendering is not a defensible promise under this security policy.
+
+## 2026-12-08 — owner retest and evidence-first correction
+
+The owner retested the original message after the previous synthetic fix: seven Readable-content criteria still failed. Structural JSON was not collected, so the actual MIME branch remains unknown. The local 5173 server returned current source modules and a new `phase3b-diagnostic-v2` marker; this cannot prove what an older browser tab displayed. The repository has no service-worker registration.
+
+The diagnostic originally relied on `navigator.clipboard.writeText`. We added a read-only selectable JSON field with the same strict serializer, loading/ready/copy-failure states and a clear OS-clipboard retention note. Synthetic browser and component tests cover blocked and successful clipboard cases. Destination inspection is now described accurately when a plain-text representation has no extracted HTML link entries.
+
+Source review found an independently reproducible data-integrity risk: the old all-three signal branch could select HTML that dropped material claims. Focused synthetic regressions now guard missing/altered price, deadline, numeric, legal and unsubscribe details; the selection requires both shared vocabulary and exact detected material facts. This favors visible plain text when evidence is insufficient. It does not solve all semantic equivalence, and no contamination threshold was widened. The next real-message step is an owner-operated structural record, followed by targeted remediation only if its fields identify a failing boundary.
+
+## 2026-12-08 — diagnosing an unknown real-message boundary safely
+
+An independent owner run reproduced the marketing-message Readable defect but could not access the structural disclosure in the modal layout. Moving the control inside the reader fixed that navigation/accessibility boundary without weakening native dialog focus. Copy now reconstructs a numeric/enum allowlist, requires a click and is unavailable in production. A diagnostic opt-in refetches the active message so the record corresponds to the current retrieval.
+
+Two synthetic tests first failed: CSS plus a large invisible run and long URLs with an unrecognized query key left a valid HTML alternative unused; the same contamination without HTML had no Readable cleanup path. Anchored CSS plus a 128-character padding threshold now triggers a conservative path. HTML selection additionally needs three shared substantive terms; plain-only cleanup keeps Original intact. Negative tests for technical CSS, ordinary URLs and multilingual joiners protect against broad stripping. The owner's actual MIME path is still unknown; an approved structural record, not a synthetic passing test, determines the next diagnosis.
+
+## 2026-12-07 — Phase 3B finalization investigation
+
+The owner reported a real-mail failure after the prior synthetic repair. The preserved reader baseline passed 269 unit/component, 41 development Chromium and 38 production-preview scenarios, plus types, lint, format and build. Source review confirmed the current three-signal conjunction, a plausible false-negative mechanism rather than proof of the owner's MIME. I added an off-by-default development structural record and every signal-combination test. The first browser diagnostic test failed because reader close correctly cleared its record; the revised split-pane test inspects it while active. No real Gmail was accessed. See [finalization review](../quality/PHASE_3B_FINALIZATION_REPORT.md).
+
 ## 2026-10-31 — Milestone 0: environment and architecture
 
 1. **Problem:** start safely from an unknown repository. It was empty; no existing work or commits needed preservation.
@@ -139,3 +173,29 @@ A browser regression exposed background disclosure Escape handling swallowing a 
 Teaching notes: [progressive disclosure, cognitive load, hierarchy, navigation, focus and persistence](UX_SIMPLIFICATION_CONCEPTS.md). Removing controls from permanent view creates a discovery trade-off; owner review and a comparative study remain necessary. Pixel positions and passing tests do not establish faster task completion.
 
 Verification lesson: overlapping development/production Playwright runs shared an output directory and caused an ENOENT trace-cleanup failure despite passing interaction assertions. Production artifacts now use preview-runs; final suites run sequentially. Test infrastructure failures are recorded and rerun, never counted as passing evidence.
+
+## 2026-11-08 — Phase 3B plain-text Gmail reader
+
+Started with a clean working tree on feat/gmail-message-reader, HEAD acb16fb. Inspected the metadata/token/cancellation pipeline, shared dialog/pane and documented reader proposal. Checked current official Gmail GET/MessagePart/MessagePartBody/error references before choosing a separate selected-only FULL repository. No dependency, scope, OAuth setting, real account operation, write request, commit or deployment.
+
+The engineering problem is independent retrieval depth and retention: indexing should not need bodies, and reading one message should not create a historical cache. Added a reader-only domain port/result, bounded streamed JSON, strict Base64URL/UTF decoding and MIME selection, one app-owned active state and content-free aggregate metrics. Existing metadata sync, personalization, search/classification and analytics stay intact. Shared ReaderBody renders only text; mobile uses the existing native dialog as a full-screen reader. Close/switch/source/view/unmount and pagehide clear/abort, with stale-response checks and no refetch merely because layout changes.
+
+Security decisions: 8 MiB response / 1 MiB selected decoded bytes / 200 parts / depth 16, explicit header/file limits, no HTML or links/images, no attachment endpoint, safe bounded retries/errors and response-ID agreement. FULL can already include inline file bytes; discard them and document that zero attachment-byte transfer cannot be guaranteed. Out-of-line readable bodies and legacy charsets remain unsupported. Recipient/file metadata is untrusted text, not authentication or an actionable file.
+
+Tests exposed strict union narrowing, a runtime charset discrepancy, missing JSDOM native dialogs and ambiguous nested summary locators; fixes preserve strong types, explicit charset limits and browser-level modal evidence. Additional race, pagehide, stalled-stream, malicious-content and no-persistence tests support the retention boundary. Final command evidence and synthetic measured counters are in ../quality/VERIFICATION.md; none demonstrates real Gmail performance or classification gains.
+
+[Reader lessons](EMAIL_READER_CONCEPTS.md) teaches the API/MIME/Unicode/rendering/state/retention/metrics/testing choices with alternatives and industry practice. Recommended next: owner review of synthetic reading and unsupported states, then a separately approved compatibility scope. No HTML, files, cache, send or AI capability inherits approval from this reader.
+
+## 2026-11-08 — HTML-only reader repair
+
+A marketing email can lack text/plain, leaving a plain-only reader unusable. We selected a parse5 tree-to-text fallback rather than rich HTML display: it preserves words and list structure while never mounting email CSS, images, scripts or links. The synthetic browser test confirmed no remote resource requests. See [repair report](../quality/GMAIL_HTML_FALLBACK_REPORT.md).
+
+## 2026-11-09 — fix the selection boundary before polishing presentation
+
+Inspected the actual uncommitted Phase 3B/parse5 foundation and preserved it. A synthetic Coursera-like multipart/alternative probe proved that any decoded plain part returned before HTML extraction. Visible CSS, padding and URLs in that part therefore bypassed the earlier HTML-only repair. The actual owner's MIME was not inspected; attributing its structure or generator remains a hypothesis. The old extractor did not append hrefs, so that was not claimed as the root cause.
+
+Added narrowly conjunctive CSS/padding/tracking evidence outside fenced code, plain-first candidate traversal, structured document-context extraction and a reversible Readable/Original selector. Heading/paragraph/list/table boundaries, meaningful language joiners, prices/dates and legal/unsubscribe text survive. Normal URLs and legitimate CSS messages remain unchanged. Native destination disclosures show inert validated text, never an action. Original/plain/HTML source strings and links share the existing active body lifetime; no storage/schema/token/request/metric changes.
+
+Tests caught a test's mismatched script character, an incorrect import and ESLint-sensitive control/combining-character expressions. Corrected the fixture/checks rather than deleting Unicode or disabling validation. Budget tests confirm no relaxed decoded/tree limits; failed optional HTML falls back to already valid original plain text. Before/after files and desktop/mobile captures contain only synthetic data. Final verification distinguishes engineering evidence from real-mail compatibility. See ../quality/GMAIL_READABILITY_REPORT.md.
+
+Lesson: representation type is not representation quality. View-model transformations should be reversible when heuristics can be wrong; a broad CSS/URL/Unicode removal rule would damage legitimate content. Structured parsing helps, but does not replace a CSS cascade/layout engine. No participant study, real Gmail, commit, push or deployment occurred.

@@ -38,6 +38,20 @@ for (const width of [1440, 768, 390, 320]) {
     expect(await page.locator('body').innerText()).not.toMatch(
       /@|browser-test-token|Interview invitation/,
     )
+    const bounds = await page
+      .locator(
+        '.landing-header,.product-preview,.landing-section,.landing-footer,.landing-cta',
+      )
+      .evaluateAll((nodes) =>
+        nodes.map((node) => {
+          const { left, right } = node.getBoundingClientRect()
+          return [Math.round(left), Math.round(innerWidth - right)]
+        }),
+      )
+    for (const [left, right] of bounds) {
+      expect(Math.abs(left - right)).toBeLessThanOrEqual(1)
+      expect(left).toBe(bounds[0][0])
+    }
     await page.keyboard.press('Tab')
     await expect(
       page.getByRole('link', { name: 'Skip to content' }),
@@ -76,6 +90,11 @@ for (const width of [1440, 768, 390, 320]) {
       path: `output/playwright/clario-landing-${width}.png`,
       fullPage: true,
     })
+    const preview = page.getByLabel('Synthetic product preview')
+    await preview.getByRole('button', { name: /Orbit Careers/ }).click()
+    await expect(preview.getByRole('heading')).toHaveText(
+      'Your interview with the product team',
+    )
     expect(external).toEqual([])
     expect(errors).toEqual([])
     await page.getByRole('link', { name: 'Open app', exact: true }).click()

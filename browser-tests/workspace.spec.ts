@@ -219,7 +219,7 @@ test('mobile dialog fallback, density and configurable default preserve onboardi
     page.getByRole('heading', { name: 'Inbox', exact: true }),
   ).toBeVisible()
 })
-test('Gmail split pane reads only existing metadata and display changes never request more mail', async ({
+test('Gmail split pane fetches body only on selection; display changes preserve the sample', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1440, height: 1000 })
@@ -253,16 +253,14 @@ test('Gmail split pane reads only existing metadata and display changes never re
     .click()
   await page.locator('.mail-row').first().click()
   const pane = page.getByRole('region', { name: 'Message reading pane' })
-  await expect(pane).toContainText(
-    'Message bodies and attachments are not retrieved',
-  )
+  await expect(pane).toContainText('Synthetic full-message body.')
   await page.getByRole('textbox', { name: 'Search messages' }).fill('Interview')
-  expect(requests).toHaveLength(count)
+  expect(requests).toHaveLength(count + 1)
   expect(writes).toEqual([])
   for (const url of requests.filter(
     (url) => !url.pathname.endsWith('/messages'),
   ))
-    expect(url.searchParams.get('format')).toBe('METADATA')
+    expect(['METADATA', 'full']).toContain(url.searchParams.get('format'))
   const stored = await page.evaluate(
     (key) => localStorage.getItem(key),
     displayKey,

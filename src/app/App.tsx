@@ -1,3 +1,6 @@
+import { flushSync } from 'react-dom'
+import { useMessageReader } from '../hooks/useMessageReader'
+import { ReaderDiagnostics } from '../features/reader/ReaderBody'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   useDashboardNavigation,
@@ -145,10 +148,28 @@ export function App({
     selection?.key === mailbox.key && selection.view === view
       ? (messages.find((message) => message.id === selection.id) ?? null)
       : null
+  const reader = useMessageReader(
+    isLive ? (selected?.id ?? null) : null,
+    mailbox.key,
+    authorization,
+  )
+  const clearReader = reader.clear
+  useEffect(() => {
+    const leave = () =>
+      flushSync(() => {
+        clearReader()
+        setSelection(null)
+      })
+    window.addEventListener('pagehide', leave)
+    return () => window.removeEventListener('pagehide', leave)
+  }, [clearReader])
   const setSelected = (message: ClassifiedMessage) => {
+    if (selected?.id === message.id) return
+    reader.clear()
     setSelection({ id: message.id, key: mailbox.key, view })
   }
   const closeSelection = () => {
+    reader.clear()
     const row = document.querySelector<HTMLButtonElement>(
       '.mail-row[aria-current="true"]',
     )
@@ -277,10 +298,11 @@ export function App({
             />
             <p>
               {isLive
-                ? 'Read-only metadata sample, excluding Spam and Trash. No bodies or attachments.'
+                ? 'Inbox sync reads metadata only, excluding Spam and Trash. Opening a message requests its full content. Remote images stay blocked until you allow them. Attachment downloads are not supported.'
                 : 'All messages, insights and processing metrics are synthetic. Gmail is not connected.'}{' '}
               Mail and tokens stay in session memory.
             </p>
+            <ReaderDiagnostics metrics={reader.metrics} />
             {isLive && mailbox.diagnostics && (
               <GmailDiagnostics
                 diagnostics={mailbox.diagnostics}
@@ -480,6 +502,11 @@ export function App({
                     <MessageReadingPane
                       message={selected}
                       isLive={isLive}
+                      reader={reader.state}
+                      onRetry={reader.retry}
+                      diagnosticsEnabled={reader.diagnosticsEnabled}
+                      structure={reader.structure}
+                      onToggleDiagnostics={reader.toggleDiagnostics}
                       onClose={closeSelection}
                     />
                   )}
@@ -617,7 +644,7 @@ export function App({
                     <div className="metric-row">
                       <span>
                         {isLive
-                          ? 'Full bodies requested'
+                          ? 'Body requests during inbox sync'
                           : 'Deeper retrieval requested (simulated)'}
                       </span>
                       <strong>{metrics.bodyRequests}</strong>
@@ -699,13 +726,14 @@ export function App({
                     <ShieldCheck size={30} />
                     <h2>Privacy starts with less.</h2>
                     <p>
-                      Mock data is the default. If you authorize Gmail, only a
-                      bounded metadata sample is read. Messages and tokens stay
-                      in application memory. No remote email images or external
-                      AI services are used.
+                      Mock data is the default. Gmail sync reads metadata for up
+                      to 100 messages. Opening a message requests its full
+                      content. Messages and tokens stay in application memory.
+                      Loading remote images can reveal an open to their hosts.
+                      No external AI services are used.
                     </p>
                     <ul>
-                      <li>Plain-text message rendering</li>
+                      <li>Isolated formatted email and two text views</li>
                       <li>No browser token storage</li>
                       <li>In-memory instrumentation without message content</li>
                       <li>No analytics or tracking services</li>
@@ -732,6 +760,11 @@ export function App({
         <MessageDetail
           message={selected}
           isLive={isLive}
+          reader={reader.state}
+          onRetry={reader.retry}
+          diagnosticsEnabled={reader.diagnosticsEnabled}
+          structure={reader.structure}
+          onToggleDiagnostics={reader.toggleDiagnostics}
           onClose={closeSelection}
         />
       )}

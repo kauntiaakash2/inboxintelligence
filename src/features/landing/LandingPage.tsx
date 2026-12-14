@@ -6,14 +6,11 @@ import {
   BarChart3,
   Check,
   Eye,
-  Fingerprint,
   Layers3,
   Mail,
   Menu,
   ScanLine,
-  ShieldCheck,
   SlidersHorizontal,
-  Sparkles,
   X,
 } from 'lucide-react'
 import { ProductPreview } from './ProductPreview'
@@ -30,75 +27,75 @@ const features = [
     icon: Layers3,
     title: 'Categories with context',
     description:
-      'Sender patterns, subject keywords and existing labels bring structure to your messages. Deterministic rules, not a black box.',
-    status: 'Available',
+      'Sender patterns, subject keywords and existing labels bring structure to your messages. ',
+    status: '',
   },
   {
     icon: Eye,
-    title: 'Priorities you can question',
+    title: 'Priority explanations',
     description:
-      'Inspect the matched rule, reason and heuristic confidence behind a category. Important should also be understandable.',
-    status: 'Available',
+      'Open a message to see which rule matched and how it affected the priority.',
+    status: '',
   },
   {
     icon: BarChart3,
-    title: 'See the recurring patterns',
+    title: 'Sender trends',
     description:
       'Explore category distribution, frequent senders and message trends across the messages you have loaded.',
-    status: 'Available',
+    status: '',
   },
   {
     icon: SlidersHorizontal,
-    title: 'A workspace that fits your day',
+    title: 'Personalized views',
     description:
       'Declare your goals, review suggested categories and adjust the display. Setup is optional, and every message stays searchable.',
-    status: 'Available',
+    status: '',
   },
   {
     icon: Mail,
-    title: 'A window into Gmail',
+    title: 'Read-only Gmail access',
     description:
-      'Explicit read-only authorization loads up to the newest 100 messages as metadata. Spam and Trash are excluded.',
-    status: 'Bounded sample',
+      'Connect to see headers from up to 100 recent messages. Spam and Trash are excluded.',
+    status: '',
   },
   {
     icon: ScanLine,
-    title: 'Less fetching. More intention.',
+    title: 'Adaptive retrieval',
     description:
-      'Adaptive retrieval depth and historical synchronization are on the roadmap. Full bodies are not fetched in the current integration.',
+      'We plan to use recurring patterns to decide when a message needs a closer look.',
     status: 'Planned',
   },
 ]
 const steps = [
   [
-    'Connect on your terms',
+    'Start with a sample',
     'Explore the demo first, or explicitly authorize Gmail with read-only permission.',
   ],
   [
     'Start with metadata',
-    'Load a bounded sample of sender, subject, date and label information. No bodies or attachments.',
+    'Scan senders, subjects and dates. The reader loads the message body when you open it.',
   ],
   [
-    'Explore the bigger picture',
-    'Search messages, inspect rule-based priorities and see recurring sender patterns.',
+    'Find important mail',
+    'Filter by category or priority. Select a message to see why it was flagged.',
   ],
   [
-    'Make the view your own',
+    'Choose your priorities',
     'Optionally choose goals and categories to emphasize, without changing what gets indexed.',
   ],
   [
-    'Keep refining your approach',
-    'Use visible patterns to guide your own organization. Correction learning and adaptive fetching are planned.',
+    'Review recurring senders',
+    'Check Insights to see which senders account for the most messages in your sample.',
   ],
 ]
 const faqs = [
   [
     'What permission does Gmail need?',
-    'Only gmail.readonly, granted through Google after an explicit action in the app. There is no send, archive, delete or relabel operation. Read-only scope can authorize broader reads than this app uses; the current adapter requests metadata only.',
+    'Only gmail.readonly, granted through Google after an explicit action in the app. There is no send, archive, delete or relabel operation. Read-only scope can authorize broader reads than this app uses. Inbox sync requests metadata. The app requests message content when you open a message.',
   ],
   [
     'Where does my data go?',
-    'Authorized requests go directly from your browser to Google. Access tokens, loaded email metadata and diagnostics stay in page memory. Only optional declared preferences persist in localStorage. Reload clears app authorization and mail; Disconnect clears live state and attempts Google revocation.',
+    'Authorized requests go directly from your browser to Google. Access tokens, loaded message content and diagnostics stay in page memory. Your browser saves display and setup preferences. Disconnect clears live mail and asks Google to revoke access.',
   ],
   [
     'Which accounts are supported?',
@@ -173,17 +170,14 @@ export function LandingPage() {
       </header>
       <main id="public-content" tabIndex={-1}>
         <section className="landing-hero" aria-labelledby="hero-title">
-          <span className="hero-pill">
-            <span aria-hidden="true" /> A little more clarity. A lot less noise.
-          </span>
           <h1 id="hero-title">
             Understand your inbox.
             <br />
             <span>Focus on what matters.</span>
           </h1>
           <p>
-            Turn a cluttered Gmail inbox into a clear picture of important
-            messages, recurring patterns and meaningful priorities.
+            Find deadlines, interviews and bills in a busy inbox. See why each
+            message was flagged before you open it.{' '}
           </p>
           <div className="hero-actions">
             <a className="button setup-primary" href="/app">
@@ -193,53 +187,10 @@ export function LandingPage() {
               See how it works <ArrowDown size={17} />
             </a>
           </div>
-          <p className="hero-footnote">
-            <ShieldCheck size={15} /> Read-only Gmail access{' '}
-            <span aria-hidden="true">·</span> No external AI{' '}
-            <span aria-hidden="true">·</span> Optional setup
-          </p>
         </section>
         <div className="preview-stage" id="product-preview">
           <ProductPreview />
         </div>
-        <div className="principles-strip">
-          <span>
-            <Fingerprint size={18} /> Privacy-conscious by design
-          </span>
-          <span>
-            <Eye size={18} /> Reasons behind the rules
-          </span>
-          <span>
-            <SlidersHorizontal size={18} /> Your preferences, your view
-          </span>
-        </div>
-        <section
-          className="landing-problem landing-section"
-          aria-labelledby="problem-title"
-        >
-          <div>
-            <span className="section-kicker">FROM OVERLOAD TO OVERVIEW</span>
-            <h2 id="problem-title">
-              Your inbox has a lot to say.
-              <br />
-              <span>Find the signal.</span>
-            </h2>
-          </div>
-          <div>
-            <p>
-              Opportunities arrive beside promotions. Deadlines disappear
-              between updates. A growing inbox asks you to make the same
-              decisions, again and again.
-            </p>
-            <p>
-              Inbox Intelligence gives you another perspective: patterns you can
-              explore, priorities you can inspect and a view you can shape.
-            </p>
-            <a className="inline-link" href="#features">
-              Meet your clearer workspace <ArrowRight size={17} />
-            </a>
-          </div>
-        </section>
         <section
           className="landing-section"
           id="features"
@@ -247,18 +198,12 @@ export function LandingPage() {
         >
           <div className="section-heading">
             <div>
-              <span className="section-kicker">
-                BUILT FOR A LITTLE MORE CLARITY
-              </span>
-              <h2 id="features-title">
-                Everything in perspective.
-                <br />
-                <span>Nothing hidden behind a score.</span>
-              </h2>
+              <span className="section-kicker">FEATURES</span>
+              <h2 id="features-title">What needs your attention?</h2>
             </div>
             <p>
-              A focused set of tools for understanding your inbox. Here’s what
-              works today, and what comes next.
+              A deadline and a discount can arrive a minute apart. See the
+              difference before you open either message.
             </p>
           </div>
           <div className="landing-feature-grid">
@@ -268,11 +213,13 @@ export function LandingPage() {
                   <span className="feature-icon">
                     <Icon size={22} />
                   </span>
-                  <span
-                    className={`feature-status ${status === 'Planned' ? 'is-planned' : ''}`}
-                  >
-                    {status}
-                  </span>
+                  {status && (
+                    <span
+                      className={`feature-status ${status === 'Planned' ? 'is-planned' : ''}`}
+                    >
+                      {status}
+                    </span>
+                  )}
                 </div>
                 <h3>{title}</h3>
                 <p>{description}</p>
@@ -287,15 +234,11 @@ export function LandingPage() {
         >
           <div className="section-heading">
             <div>
-              <span className="section-kicker">A SIMPLE WAY IN</span>
-              <h2 id="how-title">
-                Understand first.
-                <br />
-                <span>Then find your focus.</span>
-              </h2>
+              <span className="section-kicker">HOW IT WORKS</span>
+              <h2 id="how-title">How to get started</h2>
             </div>
             <a className="inline-link" href="/app">
-              Start with synthetic data <ArrowUpRight size={17} />
+              Try the demo <ArrowUpRight size={17} />
             </a>
           </div>
           <ol className="steps-list">
@@ -313,23 +256,15 @@ export function LandingPage() {
           id="privacy"
           aria-labelledby="privacy-title"
         >
-          <div className="privacy-visual" aria-hidden="true">
-            <span className="privacy-orbit">
-              <ShieldCheck size={70} />
-            </span>
-            <span className="privacy-label">READ ONLY / METADATA FIRST</span>
+          <div>
+            <span className="section-kicker">PRIVACY</span>
+            <h2 id="privacy-title">Your Gmail stays read-only.</h2>
+            <p>
+              Try the demo with synthetic mail. If you connect Gmail, you decide
+              when to disconnect.
+            </p>
           </div>
           <div>
-            <span className="section-kicker">YOUR INBOX. YOUR SPACE.</span>
-            <h2 id="privacy-title">
-              Useful insights.
-              <br />
-              <span>Considered boundaries.</span>
-            </h2>
-            <p>
-              Explore freely in mock mode. Connect Gmail only when you choose.
-              This public preview never reads from a connected mailbox.
-            </p>
             <ul className="privacy-points">
               <li>
                 <Check size={18} /> Tokens and loaded email stay in page memory.
@@ -338,8 +273,9 @@ export function LandingPage() {
                 <Check size={18} /> Only declared preferences are saved locally.
               </li>
               <li>
-                <Check size={18} /> No bodies, attachments or remote email
-                images.
+                <Check size={18} /> Remote images stay blocked until you choose
+                to load them. Their hosts may learn when you opened the
+                message.{' '}
               </li>
               <li>
                 <Check size={18} /> No external AI or analytics service.
@@ -361,13 +297,8 @@ export function LandingPage() {
           aria-labelledby="faq-title"
         >
           <div>
-            <span className="section-kicker">A FEW THINGS TO KNOW</span>
-            <h2 id="faq-title">
-              Good questions.
-              <br />
-              <span>Clear answers.</span>
-            </h2>
-            <p>An early product, with honest limits.</p>
+            <span className="section-kicker">FAQ</span>
+            <h2 id="faq-title">Common questions</h2>
           </div>
           <div className="faq-list">
             {faqs.map(([question, answer]) => (
@@ -382,19 +313,13 @@ export function LandingPage() {
           </div>
         </section>
         <section className="landing-cta" aria-labelledby="cta-title">
-          <Sparkles size={28} />
-          <h2 id="cta-title">
-            A clearer inbox starts
-            <br />
-            with a different perspective.
-          </h2>
-          <p>
-            Explore 96 synthetic messages. Connect Gmail only if you choose.
-          </p>
+          <div>
+            <h2 id="cta-title">Try a sample inbox</h2>
+            <p>Explore all 96 messages without connecting an account.</p>
+          </div>
           <a className="button setup-primary" href="/app">
-            Find your focus <ArrowRight size={18} />
+            Explore the demo <ArrowRight size={18} />
           </a>
-          <small>No signup form. No setup required.</small>
         </section>
       </main>
       <footer className="landing-footer">
@@ -402,7 +327,7 @@ export function LandingPage() {
           <a className="landing-wordmark" href="/">
             <Mail size={22} /> inbox<span>intelligence</span>
           </a>
-          <p>Understand. Classify. Prioritize. Optimize. Measure.</p>
+          <p>Read-only insights for Gmail.</p>
         </div>
         <nav aria-label="Footer navigation">
           <a href="#features">Features</a>

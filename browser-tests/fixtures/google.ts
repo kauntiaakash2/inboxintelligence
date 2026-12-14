@@ -41,6 +41,30 @@ export async function mockGoogle(
         })
         return
       }
+      if (url.searchParams.get('format') === 'full') {
+        expect(url.searchParams.get('fields')).toBe('id,payload')
+        const id = url.pathname.split('/').at(-1)
+        await route.fulfill({
+          json: {
+            id,
+            payload: {
+              mimeType: 'text/plain',
+              headers: [
+                {
+                  name: 'To',
+                  value: 'Synthetic Recipient <recipient@example.test>',
+                },
+              ],
+              body: {
+                data: Buffer.from(
+                  'Synthetic full-message body.\n\nPlain text only.',
+                ).toString('base64url'),
+              },
+            },
+          },
+        })
+        return
+      }
       expect(url.searchParams.get('format')).toBe('METADATA')
       expect(url.searchParams.get('fields')).not.toMatch(
         /body|snippet|attachment/,

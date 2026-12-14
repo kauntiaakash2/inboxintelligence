@@ -1,15 +1,7 @@
 import { useEffect, useRef } from 'react'
-import type { ClassifiedMessage } from '../../domain/models'
-import { MessageContent } from './MessageContent'
-export function MessageDetail({
-  message,
-  onClose,
-  isLive = false,
-}: {
-  message: ClassifiedMessage
-  onClose: () => void
-  isLive?: boolean
-}) {
+import { MessageContent, type MessageContentProps } from './MessageContent'
+export function MessageDetail(props: MessageContentProps) {
+  const { onClose } = props
   const dialog = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     const previous = document.activeElement
@@ -27,7 +19,7 @@ export function MessageDetail({
       onCancel={onClose}
       aria-labelledby="detail-title"
     >
-      <MessageContent message={message} onClose={onClose} isLive={isLive} />
+      <MessageContent {...props} />
     </dialog>
   )
 }

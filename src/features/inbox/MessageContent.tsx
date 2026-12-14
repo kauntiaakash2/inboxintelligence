@@ -1,21 +1,35 @@
-import { ArrowDown, Sparkles, X } from 'lucide-react'
+import type { ReaderState } from '../../domain/messageContent'
+import { ReaderBody } from '../reader/ReaderBody'
+import type { ReaderStructure } from '../reader/readerStructure'
+import { ArrowDown, Sparkles, X, Mail } from 'lucide-react'
 import type { ClassifiedMessage } from '../../domain/models'
 import { formatDate } from './formatDate'
 export interface MessageContentProps {
   message: ClassifiedMessage
   onClose: () => void
   isLive?: boolean
+  reader?: ReaderState
+  onRetry?: () => void
+  diagnosticsEnabled?: boolean
+  structure?: ReaderStructure | null
+  onToggleDiagnostics?: (enabled: boolean) => void
 }
 export function MessageContent({
   message,
   onClose,
   isLive = false,
+  reader = { status: 'loading' },
+  onRetry,
+  diagnosticsEnabled = false,
+  structure = null,
+  onToggleDiagnostics,
 }: MessageContentProps) {
   return (
     <>
       <div className="detail-top">
-        <span className="mock-pill">
-          {isLive ? 'Gmail metadata · body not retrieved' : 'Synthetic message'}
+        <span className="reader-source">
+          <Mail size={16} aria-hidden="true" />
+          {isLive ? 'Gmail · read-only reader' : 'Synthetic message'}
         </span>
         <button
           className="icon-button"
@@ -29,17 +43,28 @@ export function MessageContent({
         {message.subject}
       </h2>
       <div className="detail-sender">
-        <strong>{message.sender.name}</strong>
-        <span>{message.sender.address}</span>
+        <div>
+          <strong>{message.sender.name}</strong>
+          <span>{message.sender.address}</span>
+        </div>
         <span>
           {formatDate(message.receivedAt)} ·{' '}
           {message.unread ? 'Unread' : 'Read'}
         </span>
       </div>
-      <div className="detail-body">
-        {isLive
-          ? 'Message bodies and attachments are not retrieved in metadata-only mode.'
-          : (message.body ?? message.snippet)}
+      <div className={isLive ? 'detail-body live-body' : 'detail-body'}>
+        {isLive ? (
+          <ReaderBody
+            key={message.id}
+            state={reader}
+            onRetry={onRetry}
+            diagnosticsEnabled={diagnosticsEnabled}
+            structure={structure}
+            onToggleDiagnostics={onToggleDiagnostics}
+          />
+        ) : (
+          (message.body ?? message.snippet)
+        )}
       </div>
       <section className="classification-box">
         <h3>

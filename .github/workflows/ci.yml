@@ -1,10 +1,27 @@
 name: Quality checks
-on: [push, pull_request]
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      release:
+        description: Include coverage, intercepted Chromium security suites and dependency audits
+        type: boolean
+        default: false
+
 permissions:
   contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}-${{ inputs.release && 'release' || 'standard' }}
+  cancel-in-progress: true
+
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: .cache/ms-playwright
     steps:
       - uses: actions/checkout@v7
         with:
@@ -13,9 +30,27 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
+          cache-dependency-path: package-lock.json
       - run: npm ci
+        env:
+          NPM_CONFIG_AUDIT: 'false'
       - run: npm run format:check
       - run: npm run typecheck
       - run: npm run lint
-      - run: npm run test:coverage
+      - if: ${{ !inputs.release }}
+        run: npm test
+      - if: inputs.release
+        run: npm run test:coverage
       - run: npm run build
+        env:
+          VITE_GOOGLE_CLIENT_ID: browser-test-public-client
+      - if: inputs.release
+        run: npx playwright install --with-deps --only-shell chromium
+      - if: inputs.release
+        run: npm run test:e2e
+      - if: inputs.release
+        run: npx playwright test --config playwright.preview.config.ts
+      - if: ${{ !cancelled() && inputs.release }}
+        run: npm audit --omit=dev
+      - if: ${{ !cancelled() && inputs.release }}
+        run: npm audit
