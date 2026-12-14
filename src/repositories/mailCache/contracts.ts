@@ -13,6 +13,11 @@ const labels = [
   'CATEGORY_UPDATES',
   'CATEGORY_FORUMS',
 ] as const
+export function supportedLabel(
+  label: string,
+): label is (typeof labels)[number] {
+  return labels.some((item) => item === label)
+}
 const failures = [
   'missing',
   'malformed',

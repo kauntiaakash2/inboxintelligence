@@ -1,5 +1,11 @@
 # Engineering journal
 
+## Phase 4C.2 — who retries a failed GET?
+
+Three attempts inside a transport combined with three coordinator attempts could issue nine requests for one message. Keep the primitive single-attempt and put the retry decision in exactly one caller. A reservation records intent before dispatch. A fetch counter records an invocation. Neither proves that Google completed the request.
+
+A repeated-token fixture previously reused one Response. Its consumed body could fail JSON parsing before the token comparison. Returning fresh Response objects and asserting repeated_cursor makes the test specific. The Chromium test holds the first four metadata requests until all four arrive and measures peak concurrency independently of elapsed time.
+
 ## Phase 4C.1 — a successful response can already be obsolete
 
 A delayed HTTP 401 from mailbox A must not disconnect B. Check the initiating grant version before interpreting status. A valid challenge can also outlive its cache generation. Recheck durable controls after the network round trip. One subtle case arises when an empty cache gains its first row in another tab. A permit issued without a challenge must lose access at that point.

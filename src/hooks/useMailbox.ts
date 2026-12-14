@@ -46,8 +46,7 @@ export function useMailbox(
     const startedAt = performance.now()
     const liveRepository = isLive
       ? new GmailEmailRepository({
-          token: authorization.getToken,
-          unauthorized: authorization.invalidate,
+          authorization,
           signal: controller.signal,
           progress: (progress) => {
             if (!controller.signal.aborted) setProgress({ key, progress })

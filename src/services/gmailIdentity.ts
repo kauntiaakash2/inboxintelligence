@@ -1,3 +1,4 @@
+import { boundedJson } from './boundedJson'
 import type { GmailAuthorization } from './gmailAuthorization'
 import {
   address,
@@ -22,45 +23,6 @@ type IdentityCode =
 export class IdentityError extends Error {
   constructor(readonly code: IdentityCode) {
     super(code)
-  }
-}
-const limit = 4096
-async function bounded(
-  response: Response,
-  signal: AbortSignal,
-): Promise<unknown> {
-  if (!response.body) throw new IdentityError('malformed')
-  const reader = response.body.getReader()
-  const bytes = new Uint8Array(limit)
-  const cancel = () => {
-    void reader.cancel().catch(() => {})
-  }
-  signal.addEventListener('abort', cancel, { once: true })
-  let offset = 0
-  try {
-    if (Number(response.headers.get('content-length')) > limit)
-      throw new IdentityError('oversized')
-    for (;;) {
-      const { done, value } = await reader.read()
-      signal.throwIfAborted()
-      if (done) break
-      if (value.length > limit - offset) throw new IdentityError('oversized')
-      bytes.set(value, offset)
-      offset += value.length
-    }
-    try {
-      return JSON.parse(
-        new TextDecoder('utf-8', { fatal: true }).decode(
-          bytes.subarray(0, offset),
-        ),
-      )
-    } catch {
-      throw new IdentityError('malformed')
-    }
-  } finally {
-    signal.removeEventListener('abort', cancel)
-    cancel()
-    reader.releaseLock()
   }
 }
 type Reference = { id: string; internalMs: number }
@@ -136,7 +98,12 @@ export class GmailIdentity {
         }
         throw new IdentityError('unavailable')
       }
-      const value = await bounded(response, signal)
+      const value = await boundedJson(
+        response,
+        signal,
+        4096,
+        (code) => new IdentityError(code),
+      )
       this.#token()
       signal.throwIfAborted()
       return value

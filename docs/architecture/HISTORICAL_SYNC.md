@@ -1,5 +1,9 @@
 # V1 historical metadata import contract
 
+## Phase 4C.2 transport boundary
+
+[Request primitives](SYNC_DESIGN.md#phase-4c2-request-contract) now return an ordered page or an explicit normalized metadata projection. The synthetic composition test joins these to pure register and settle functions. There is no network-to-IDB writer. Before 4C.3, add explicit storage retry/abandon operations for a reserved page or pending group and persist deferred backoff. The existing writer holds outstanding reservations until settlement or release. Never reclaim the writer just to manufacture a retry. Check grant, job ownership and generation on both sides of network I/O.
+
 ## Phase 4C.1 isolated Gmail identity bridge
 
 The workspace still uses the 100-message session path. Only synthetic tests instantiate `GmailCacheBridge`. Its trusted input is the existing GmailAuthorization instance. The caller supplies a lifetime signal and an explicit restore, enable or destructive replace command. A restore cannot create consent. A future caller must obtain informed device consent before enable and separate confirmation before replace. Storage initialization can create an empty schema and purge expired data. It does not enroll a mailbox.

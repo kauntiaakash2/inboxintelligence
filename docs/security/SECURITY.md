@@ -1,5 +1,9 @@
 # Security design and current limits
 
+## Phase 4C.2 GET boundary
+
+The session adapter captures the authorization version when constructed. It checks connected status, version, token clock and caller signal before dispatch, after response and decoding, before retry and before returning data. A stale 401 cannot invalidate a later grant. Only fixed Gmail paths and allowlisted IDs reach GET. Redirects are rejected, cookies omitted, referrers suppressed and caching disabled. Never log request URLs, authorization headers, IDs, cursors or provider errors. [Response bounds and retry policy](../architecture/SYNC_DESIGN.md#phase-4c2-request-contract) cover list and metadata. Identity shares the bounded JSON reader with its original 4 KiB limit. The FULL reader remains separate.
+
 ## Release audit — 2026-12-14
 
 The [release review](../quality/PHASE_3B_FINALIZATION_REPORT.md) covers the allowlists, adversarial Chromium checks and lint-only advisories. Only the generated document enters srcdoc. Keep scripts and same-origin access disabled. The frame can open unsandboxed external tabs through validated links. Treat every destination as untrusted even with opener and referrer isolation. No production diagnostic callback is supplied.

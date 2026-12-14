@@ -1,3 +1,9 @@
+import {
+  address,
+  sized,
+  supportedLabel,
+  type Metadata,
+} from './mailCache/contracts'
 import type { EmailMessage } from '../domain/models'
 import { GmailError } from '../services/gmailErrors'
 import { isRecord } from '../services/gmailAuthorization'
@@ -13,7 +19,10 @@ export function normalizeGmailMetadata(
     !/^\d{1,16}$/.test(value.internalDate) ||
     (value.labelIds !== undefined && !Array.isArray(value.labelIds)) ||
     !(value.labelIds ?? []).every(
-      (label: unknown) => typeof label === 'string' && label.length <= 512,
+      (label: unknown) =>
+        typeof label === 'string' &&
+        sized(label, 512) &&
+        !/[\p{Cc}]/u.test(label),
     ) ||
     (value.payload !== undefined && !isRecord(value.payload)) ||
     (value.payload?.headers !== undefined &&
@@ -33,7 +42,8 @@ export function normalizeGmailMetadata(
       !isRecord(header) ||
       typeof header.name !== 'string' ||
       typeof header.value !== 'string' ||
-      header.value.length > 32768
+      !sized(header.name, 128) ||
+      (header.value !== '' && !sized(header.value, 32768))
     )
       throw new GmailError('malformed')
     headers.set(header.name.toLowerCase(), header.value)
@@ -62,5 +72,27 @@ export function normalizeGmailMetadata(
     return validateMessages([message])[0]!
   } catch {
     throw new GmailError('malformed')
+  }
+}
+
+// The coordinator receives only the durable allowlist, never an EmailMessage.
+export function projectMetadata(message: EmailMessage): Metadata {
+  if (message.labels.includes('SPAM') || message.labels.includes('TRASH'))
+    throw new GmailError('excluded')
+  if (
+    !sized(message.sender.name, 1024) ||
+    !sized(message.subject, 32768) ||
+    message.sender.address.length > 320
+  )
+    throw new GmailError('oversized')
+  if (message.sender.address && !address(message.sender.address))
+    throw new GmailError('malformed')
+  return {
+    senderName: message.sender.name,
+    senderAddress: message.sender.address,
+    subject: message.subject,
+    internalMs: Date.parse(message.receivedAt),
+    labels: [...new Set(message.labels.filter(supportedLabel))],
+    fetchedAt: Date.now(),
   }
 }

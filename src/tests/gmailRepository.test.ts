@@ -8,14 +8,22 @@ import { GmailError, safeGmailError } from '../services/gmailErrors'
 import { gmailMetadata, jsonResponse } from './googleFixtures'
 import { loadInbox } from '../services/loadInbox'
 import { MemoryInstrumentation, calculateMetrics } from '../services/metrics'
+const getSnapshot = () => ({
+  status: 'connected' as const,
+  version: 1,
+  message: '',
+})
 function setup(fetcher: typeof fetch) {
   const controller = new AbortController()
   const unauthorized = vi.fn()
   const progress = vi.fn()
   const sleep = vi.fn(async () => {})
   const repo = new GmailEmailRepository({
-    token: () => 'test-only-token',
-    unauthorized,
+    authorization: {
+      getSnapshot,
+      getToken: () => 'test-only-token',
+      invalidate: unauthorized,
+    },
     signal: controller.signal,
     fetch: fetcher,
     sleep,
@@ -216,18 +224,23 @@ describe('read-only bounded metadata retrieval', () => {
       setup(
         vi
           .fn<typeof fetch>()
-          .mockResolvedValue(jsonResponse({ nextPageToken: 'repeated' })),
+          .mockImplementation(async () =>
+            jsonResponse({ nextPageToken: 'repeated' }),
+          ),
       ).repo.list(),
-    ).rejects.toMatchObject({ code: 'malformed' })
+    ).rejects.toMatchObject({ code: 'repeated_cursor' })
   })
   it('never fetches with expired authorization and respects cancellation', async () => {
     const fetcher = vi.fn<typeof fetch>()
     const controller = new AbortController()
     const repo = new GmailEmailRepository({
-      token: () => {
-        throw new Error('expired')
+      authorization: {
+        getSnapshot,
+        getToken: () => {
+          throw new Error('expired')
+        },
+        invalidate: vi.fn(),
       },
-      unauthorized: vi.fn(),
       signal: controller.signal,
       fetch: fetcher,
     })
