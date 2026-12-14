@@ -1,5 +1,11 @@
 # Inbox Intelligence — shared dark design system
 
+## Public layout and message color
+
+Align navigation, inbox preview, section dividers and footer on the same centered 1120px grid with responsive gutters. Keep sample rows interactive and show the selected classification beside them when space permits. Reserve lime for actions and selection.
+
+The isolated email document receives the active light or dark scheme. Map white surfaces to the reader background and use separate foreground and background lightness ranges in OKLCH for supported literal colors. Keep the sender’s hue where possible, underline valid links and leave images unchanged. Avoid filters on the frame. This trades exact brand colors for readable contrast. Test real rendered cells as well as the surrounding controls.
+
 ## Direction and scope
 
 Black/charcoal surfaces, off-white content and a restrained lime accent unify the public landing page, dashboard and optional onboarding. The public site uses expressive typography, whitespace and subtle glows; the workspace keeps dense, functional panels and semantic status colors. See [Clario adaptation](CLARIO_ADAPTATION.md) for observed reference, independent implementation and licensing provenance. These are approximate reference-inspired values, not extracted template tokens. Light/dark switching is not implemented; the current system is consistently dark.

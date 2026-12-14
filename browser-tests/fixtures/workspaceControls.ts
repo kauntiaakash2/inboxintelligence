@@ -22,7 +22,7 @@ export async function source(page: Page) {
       (node) => node instanceof HTMLDetailsElement && node.open,
     ))
   )
-    await disclosure.locator('summary').click()
+    await disclosure.locator(':scope > summary').click()
   return page
 }
 export async function filters(page: Page) {
@@ -32,7 +32,7 @@ export async function filters(page: Page) {
       (node) => node instanceof HTMLDetailsElement && node.open,
     ))
   )
-    await disclosure.locator('summary').click()
+    await disclosure.locator(':scope > summary').click()
   return page
 }
 export async function display(page: Page) {

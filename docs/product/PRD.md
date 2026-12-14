@@ -1,5 +1,9 @@
 # Product requirements — Inbox Intelligence
 
+**2026-12-13 capability update:** The selected-message reader now includes an isolated Formatted view for supported inline HTML, with explicit remote-image consent and user-clicked HTTP(S) links. Readable and Original remain available. This improves layout fidelity in synthetic tests but is not Gmail visual parity; the owner has since reported 22/22 passes on the original message. CID images, attachments, full CSS support and conversation rendering remain outside the current implementation.
+
+Historical Phase 3B acceptance update: selected-message reading is implemented and synthetically verified, while the original real marketing-mail readability case remains unresolved. A synthetic fixture is not a validated product-quality result. Further selection changes require owner-operated structural evidence and regression coverage.
+
 Status: inbox-first workspace revision builds on verified Phase 3A and the uncommitted unified design milestone. Phase 2 browser authorization/metadata sample remains implemented, with mocked checks and separately attributed owner-reported live observations. Personas, demand, time savings and commercial opportunity below are assumptions, not validated user research.
 
 ## 1. Problem statement
@@ -91,7 +95,7 @@ Phases 0–1 foundation; 2 authorized latest 100; 3 historical import; 4 increme
 
 ## Phase 2 implementation addendum — 2026-11-02
 
-FR11 (explicit read-only authorization) and a bounded part of FR12 (up to 100 listed IDs) are implemented with mocked verification. Default mock exploration remains available. Live UI exposes source, progress, selected/loaded/failed counts, excluded Spam/Trash and partial mailbox coverage. No durable full index, bodies, attachments, mailbox writes, silent authorization, correction learning or product accuracy result is included. A real account test and full sync remain separate exit gates; this does not turn the prototype into a personal-production MVP.
+FR11 (explicit read-only authorization) and a bounded part of FR12 (up to 100 listed IDs) are implemented with mocked verification. Default mock exploration remains available. Live UI exposes source, progress, selected/loaded/failed counts, excluded Spam/Trash and partial mailbox coverage. No durable full index, attachment downloads, mailbox writes, silent authorization, correction learning or product accuracy result is included. Phase 3B separately adds bounded on-demand plain-text reading below. A real account test and full sync remain separate exit gates; this does not turn the prototype into a personal-production MVP.
 
 ## Phase 3A requirements — optional declared personalization
 
@@ -120,9 +124,9 @@ The product is becoming an email workspace with contextual intelligence. The pub
 
 **Implemented in this revision:** persistent global local search; sidebar Inbox/category shortcuts; sender/subject/category/date rows with explicit read/unread semantics; comfortable/compact density; optional wide-screen reading pane for already-loaded content; configurable Inbox/Overview/Analytics default; context links into analytics. Search/classification and all messages remain available. The default changes only root /app; explicit view URLs win. Gmail read state is displayed, never modified by opening a message. There is no Gmail operator parser, server-wide search or conversation grouping. The existing profile/goals preference schema and algorithms are unchanged; new display enums live in a separate version-1 allowlist.
 
-**Acceptance:** no initial storage write or automatic Google request; valid explicit display changes survive reload without storing mail/tokens; invalid/blocked storage uses safe defaults; reset touches only display settings. Desktop pane and mobile dialog preserve keyboard focus, metadata-only disclosure and filters. Source switching/disconnect clears private selection and results. Existing routes, optional setup, read-only OAuth, charts and rule explanations remain usable. Test evidence is recorded in ../quality/VERIFICATION.md; participant task outcomes are unmeasured.
+**Acceptance:** no initial storage write or automatic Google request; valid explicit display changes survive reload without storing mail/tokens; invalid/blocked storage uses safe defaults; reset touches only display settings. Desktop pane and mobile dialog preserve keyboard focus, metadata-sync/on-demand-reader disclosure and filters. Source switching/disconnect clears private selection and results. Existing routes, optional setup, read-only OAuth, charts and rule explanations remain usable. Test evidence is recorded in ../quality/VERIFICATION.md; participant task outcomes are unmeasured.
 
-**Must next, separately scoped:** on-demand plain-text message reading under existing read-only permission, bounded MIME validation and session retention. No FULL/thread/body request is introduced now. **Should later:** deliberate thread expansion with coverage disclosure; optional sanitized HTML only after security review. **Could later:** independently enabled compose/reply/forward with incremental gmail.send consent and human review. **Won't now:** sending, Gmail label/read-state writes, attachment retrieval, inferred sensitive personas, external models or deployment.
+**Implemented in Phase 3B:** on-demand plain-text message reading under existing read-only permission, bounded MIME validation and active-only memory retention; no thread expansion. **Should later:** deliberate thread expansion with coverage disclosure; optional sanitized HTML only after security review. **Could later:** independently enabled compose/reply/forward with incremental gmail.send consent and human review. **Won't now:** sending, Gmail label/read-state writes, attachment retrieval, inferred sensitive personas, external models or deployment.
 
 ### Future AI product requirements (unimplemented)
 
@@ -134,3 +138,13 @@ The product is becoming an email workspace with contextual intelligence. The pub
 - Initial proposed quick-summary limits: one message, approximately 4,000 input/400 output tokens, 8-second interactive deadline; external spend stays ₹0 without explicit approval. Deep runs need a budget preview. ₹0–₹300/month remains an unvalidated operating constraint, not promised pricing.
 
 Detailed gates: ../architecture/GMAIL_READER_DESIGN.md, GMAIL_SEND_DESIGN.md and AI_SUMMARIZATION_DESIGN.md. Those files describe designs, not implemented capabilities.
+
+## Phase 3B — optional on-demand full-message reading
+
+A connected user can open a loaded message to read supported formatted and text content, recipients and attachment metadata, preserving classification explanations and inbox context. Initial synchronization remains metadata-only. The active reader uses a separate FULL GET; no read-state or other Gmail writes. Close/switch/leave/source invalidation/pagehide/unmount cancel and discard. Layout changes retain the current read; reopening refetches. Existing optional onboarding, preferences, search, filters, Insights and mock mode remain available.
+
+Acceptance: no FULL before selection; unchanged gmail.readonly; bounded canonical MIME/byte parsing; inert text modes and isolated Formatted rendering with click-only links and opt-in remote images; explicit empty/partial/unsupported/error/retry states; delayed-response/invalid-auth isolation; zero content persistence/logging/telemetry; content-free request/outcome/duration counters kept separate from sync/synthetic metrics; responsive shared native dialog/pane with usable Close and keyboard behavior. Actual automated evidence belongs in ../quality/VERIFICATION.md; real mailbox performance is unmeasured.
+
+Limits: UTF-8/ASCII/UTF-16LE/BE and bounded mixed/alternative/related structures; Windows-1252 and ISO-8859-1 supported. No full encoded-header/address decoding, encrypted mail, attachment-byte retrieval, thread expansion or historical cache. FULL may already include inline file bytes that are discarded; zero file-byte transfer cannot be promised. No automated AI summary, sending, paid resource or Gmail write is enabled. This is a reader capability, not proof of productivity or classification quality.
+
+**Historical Phase 3B acceptance before Formatted:** The owner retested the original Coursera message after the prior synthetic repair and reported seven continuing Readable-content failures. The actual MIME boundary is unknown, so the reader is not accepted as generally readable for real marketing mail. A separate future **Formatted** mode may offer sanitized, isolated HTML with remote resources blocked, controlled links and explicit image consent after security and privacy review. Formatted is not implemented in Phase 3B; Readable and Original remain inert text.

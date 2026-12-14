@@ -1,5 +1,7 @@
 # Architecture
 
+The selected-message FULL reader has an optional development diagnostic path: fixed repository status/size buckets and MIME parser counters flow to a memory-only disclosure. It starts off and clears with reader/authorization state; the production UI omits it. See [reader design](GMAIL_READER_DESIGN.md) and [finalization review](../quality/PHASE_3B_FINALIZATION_REPORT.md).
+
 ## Implemented browser boundary
 
 The static Vite bundle contains synthetic fixtures, domain models, repository adapter, deterministic rules, event instrumentation and React presentation. The only server in development is Vite serving assets. No application backend, remote telemetry or browser database exists. Phase 2 implements explicit GIS authorization and direct Gmail metadata requests; default mode and all automated verification remain synthetic.
@@ -55,7 +57,7 @@ Future multi-user operation changes the trust boundary: require application iden
 
 ## Phase 2 adapter and state contracts
 
-GmailEmailRepository implements EmailRepository.list(), exposes content-free coverage/progress, follows list pagination for at most 100 unique IDs, and performs at most four concurrent metadata GETs. The request origin/path are fixed; credentials/referrers/cache are suppressed and redirects refused. Each request has a 15-second deadline. 429/5xx retry up to three attempts with bounded jitter and Retry-After; long waits, 401/403 and network failures stop safely. Malformed/failed individual metadata records can yield a labeled partial sample. No snippet/body/attachment or mailbox write endpoint exists.
+GmailEmailRepository implements EmailRepository.list(), exposes content-free coverage/progress, follows list pagination for at most 100 unique IDs, and performs at most four concurrent metadata GETs. The request origin/path are fixed; credentials/referrers/cache are suppressed and redirects refused. Each request has a 15-second deadline. 429/5xx retry up to three attempts with bounded jitter and Retry-After; long waits, 401/403 and network failures stop safely. Malformed/failed individual metadata records can yield a labeled partial sample. The metadata adapter requests no snippets, bodies, attachments or writes; Phase 3B adds a separate on-demand FULL read path below.
 
 Google's list guide documents newest-first results. The adapter additionally sorts successful metadata by internalDate. There is no mailbox snapshot transaction: changes during pagination may affect the sample. Unique IDs deduplicate results; durable checkpoints/history/reconciliation remain later work. Spam/Trash are explicitly excluded, and even an exhausted small listing is described as partial coverage of the mailbox.
 
@@ -108,7 +110,7 @@ src/styles/tokens.css is shared via the existing Vite/Tailwind CSS pipeline. Sem
 
 The existing metadata pipeline, OAuth service, source/session key, classifier and selectors remain unchanged. App now defaults /app to Inbox (or a saved display default); /app/overview remains a legacy URL for consolidated Insights. useDashboardNavigation still holds only fixed view paths/null history state. Global search and contextual category filters use the existing selector; no Gmail q operator or wider mailbox request is added.
 
-features/settings/workspacePreferences.ts validates a separate four-field version-1 display record and provides a bounded, failure-safe local hook. WorkspaceSettings edits density/layout/default; the Phase 3A preference schema/mappings/store remain untouched. MessageContent extracts the existing text-only detail body/explanation; both native MessageDetail and MessageReadingPane use it. Responsive matchMedia decides whether the selected layout can be shown as a pane. Neither renderer owns an API client or fetches a body. Selection still references message ID plus source/session key; disconnect/expiry clears it.
+features/settings/workspacePreferences.ts validates the separate versioned display record (v2 includes sidebar state) and provides a bounded, failure-safe local hook. WorkspaceSettings edits density/layout/default; the Phase 3A preference schema/mappings/store remain untouched. MessageContent extracts the existing text-only detail body/explanation; both native MessageDetail and MessageReadingPane use it. Responsive matchMedia decides whether the selected layout can be shown as a pane. Neither renderer owns an API client; Phase 3B supplies a separate app-owned reader state to both. Selection still references message ID plus source/session key; disconnect/expiry clears it.
 
 ```mermaid
 flowchart LR
@@ -123,8 +125,16 @@ flowchart LR
  Layout --> Pane
 ```
 
-The future full reader adds a separately approved content port, not a hidden branch in MessageList. Sending adds a separate capability-gated write transport, not new methods on the current GET-only adapter. Future AI receives only an explicitly selected approved set after transfer consent and has no action tools. Designs: GMAIL_READER_DESIGN.md, GMAIL_SEND_DESIGN.md, AI_SUMMARIZATION_DESIGN.md. No such implementation is included now. Decision/routing trade-offs: ADR/0007-inbox-first-workspace.md.
+Phase 3B implements the separate content port described below; MessageList remains a selection-only component. Sending adds a separate capability-gated write transport, not new methods on the current GET-only adapter. Future AI receives only an explicitly selected approved set after transfer consent and has no action tools. Designs: GMAIL_READER_DESIGN.md, GMAIL_SEND_DESIGN.md, AI_SUMMARIZATION_DESIGN.md. Sending and AI remain unimplemented. Decision/routing trade-offs: ADR/0007-inbox-first-workspace.md.
 
 ## Simplification composition
 
 WorkspaceNavigation renders one visible destination set (desktop sidebar or native mobile drawer). App retains source, selection, search and view ownership; no private state enters navigation/storage. Overview and Analytics URLs now present the same consolidated Insights content with original aggregators. Disclosure provides native form/source expansion, outside-pointer and Escape handling; background disclosures leave modal Escape untouched. Settings is the sole owner of density/layout/default editing. Sidebar state extends only the separate display record through an exact v1-to-v2 migration. Split columns exist only while a selected message is present. No service, repository, classification, onboarding mapping or message retrieval contract changes.
+
+## Phase 3B implemented reader boundary
+
+useMessageReader owns a single active body and ReaderInstrumentation; App passes its domain state/retry callback to MessageContent, shared by MessageDetail and MessageReadingPane. GmailMessageContentRepository is independent of GmailEmailRepository and uses the existing token getter/invalidation callback without changing scope or synchronization. parseGmailContent validates a bounded unknown JSON payload and selects supported MIME sections. ReaderBody renders two inert text modes or the separately allowlisted document in a sandboxed frame. No raw Gmail object, token or fetch client is passed into rendering.
+
+Close/switch/view change/source refresh/unmount aborts and discards. App pagehide flushes selection/content clearing before possible browser back/forward caching. Late completions are signal-guarded; authorization epochs also invalidate old metric reporters. Pane/dialog layout changes keep the same active request/result; reopen refetches instead of caching. Reader numeric diagnostics appear separately within the existing source disclosure. Initial sync and classification still see only metadata.
+
+[Reader design](GMAIL_READER_DESIGN.md) specifies the 8 MiB JSON / 1 MiB decoded-text / depth 16 / 200-part limits, charset subset, retries and unsupported cases. FULL may carry inline file bytes even without attachments.get; discard them and do not claim zero wire transfer. No backend, durable cache, thread expansion, sending or model capability is added.

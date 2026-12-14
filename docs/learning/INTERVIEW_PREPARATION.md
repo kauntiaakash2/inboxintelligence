@@ -1,24 +1,43 @@
 # Implementation-based interview questions and answers
 
-1. **Why a repository interface instead of calling Gmail in components?** EmailRepository.list returns normalized EmailMessage objects, so the same UI works with the mock source and a future validated Gmail adapter. Provider pagination/auth errors stay outside React rendering. The cost is one small abstraction with a clear replacement responsibility.
+## Formatted reader (2026-12-13)
 
-2. **Does TypeScript make API input safe?** No. Types disappear at runtime. MockEmailRepository validates unknown input for required fields, dates, labels, sender shape, optional body and duplicate IDs before returning typed messages. A future adapter must also enforce size limits and provider normalization.
+1. **Why is converting HTML to text insufficient for a full email reader?** It loses table structure, visual alignment, links and image placement. This project keeps a separate Formatted representation while retaining Readable and Original.
+2. **Why place sanitized email HTML in an opaque sandboxed iframe?** The sender controls the content. The iframe prevents it from sharing the app origin or running scripts; a CSP further blocks resource loading. The serializer still removes risky elements and attributes before the frame sees them.
+3. **How are MIME alternatives selected safely?** A usable HTML candidate is available as a visual option, but it becomes the default over clean plain text only when content overlap and explicit material facts are preserved. A synthetic regression caught an image-only HTML sibling displacing a valid plain body.
+4. **Why block images by default?** Remote image URLs can identify when and where an email was opened. A user can explicitly load HTTPS images for the current message; unlike Gmail, this client does not proxy those requests.
+5. **What can browser automation prove about email rendering?** Intercepted tests can prove synthetic table alignment, click-only links, blocked pre-consent images, script isolation and no Gmail writes. They cannot prove visual parity with Gmail or that a particular real message has a usable HTML part.
 
-3. **How does the classifier handle conflicting evidence?** It is an ordered decision list: first matching rule wins, so a Spam label takes precedence over a security-themed subject. Matching evidence is exposed in the reason and rule ID. This is deterministic behavior, not a learned model.
+## Phase 3B finalization questions
 
-4. **What does 85% confidence mean here?** It means two configured evidence types matched: min(.95,.65+.10×2)=.85. It is not an 85% chance of correctness. Real confidence calibration would require independently labeled examples and evaluation.
+1. **What does `multipart/alternative` mean?** It contains representations of the same message. We inspect candidates and choose a readable one; MIME order or type alone does not prove quality.
+2. **How do Base64URL and charset decoding differ?** Base64URL reverses transfer encoding into bytes; a charset maps those bytes to characters. The reader validates both separately.
+3. **Why separate metadata sync from FULL reads?** The inbox can index a bounded sample without transferring every body. A user selection explicitly triggers the additional read.
+4. **Why not switch to HTML whenever plain contains CSS?** Technical emails can legitimately contain CSS. Our conservative rule protects them, while structural diagnostics help identify false negatives before changing it.
+5. **How is email HTML rendered safely?** A detached parser extracts bounded text. React renders it as text nodes; scripts, styles, images, forms and active links are not mounted.
+6. **Why use cancellation and a selection key?** Abort limits unnecessary work; the key rejects a late result that belongs to a previous message or authorization session.
+7. **What does memory-only retention guarantee?** The app does not intentionally persist bodies and drops active references on lifecycle boundaries. It cannot guarantee physical erasure from browser or OS memory.
+8. **Why are synthetic tests insufficient for release acceptance?** Fixtures test known contracts and regressions. The owner's actual failing MIME and extraction path can differ, so that message must pass an owner-operated check.
 
-5. **How do search and filters compose?** selectMessages trims and lowercases the query, searches sender name/address and subject/snippet, then combines that predicate with exact category and priority predicates using AND. Empty input matches all text; reset restores all 96 fixture messages. Tests cover conflicts and empty results.
+9. **Why a repository interface instead of calling Gmail in components?** EmailRepository.list returns normalized EmailMessage objects, so the same UI works with the mock source and a future validated Gmail adapter. Provider pagination/auth errors stay outside React rendering. The cost is one small abstraction with a clear replacement responsibility.
 
-6. **How are metrics protected from leaking mail?** Instrumentation constructs a new allowlisted event object instead of storing arbitrary input. No body, subject, sender address or token fields are accepted. Snapshots are copied; the buffer caps at 10,000. Synthetic and real sources are calculated separately. Caller-provided job IDs must remain opaque.
+10. **Does TypeScript make API input safe?** No. Types disappear at runtime. MockEmailRepository validates unknown input for required fields, dates, labels, sender shape, optional body and duplicate IDs before returning typed messages. A future adapter must also enforce size limits and provider normalization.
 
-7. **Why isn't 93.75% demo avoidance a real performance result?** The fixture policy classifies 90 of 96 messages from metadata and flags six unknown messages. Full bodies are already bundled and no Gmail call occurs. To claim savings we need actual request/byte measurements against a full-fetch baseline with identical message coverage.
+11. **How does the classifier handle conflicting evidence?** It is an ordered decision list: first matching rule wins, so a Spam label takes precedence over a security-themed subject. Matching evidence is exposed in the reason and rule ID. This is deterministic behavior, not a learned model.
 
-8. **Why native dialog and browser tests?** showModal provides modal semantics and focus containment; the app handles Escape/close and restores trigger focus. jsdom is not a substitute for actual modal behavior, so Playwright checks keyboard activation, focus, visibility and mobile layout in Chromium. This still is not a complete accessibility audit.
+12. **What does 85% confidence mean here?** It means two configured evidence types matched: min(.95,.65+.10×2)=.85. It is not an 85% chance of correctness. Real confidence calibration would require independently labeled examples and evaluation.
 
-9. **How would resumable Gmail sync avoid duplicates or missing changes?** Use account+message ID unique keys, transactional page upserts/checkpoints and idempotent replay. Capture a history baseline before enumeration, replay changes afterward and reconcile periodically. Expired history 404 triggers full rescan. This is a documented future design, not implemented Phase 1 behavior.
+13. **How do search and filters compose?** selectMessages trims and lowercases the query, searches sender name/address and subject/snippet, then combines that predicate with exact category and priority predicates using AND. Empty input matches all text; reset restores all 96 fixture messages. Tests cover conflicts and empty results.
 
-10. **Why browser-first, and where would tokens live?** Static hosting and local processing suit one personal account and a low operating budget. The browser cannot hide a client secret or guarantee closed-app work. Implemented GIS access tokens stay only in memory, with explicit consent/reconnect; IndexedDB would hold minimized metadata and checkpoints, never long-lived browser credentials. SaaS/offline access requires a separate backend security design.
+14. **How are metrics protected from leaking mail?** Instrumentation constructs a new allowlisted event object instead of storing arbitrary input. No body, subject, sender address or token fields are accepted. Snapshots are copied; the buffer caps at 10,000. Synthetic and real sources are calculated separately. Caller-provided job IDs must remain opaque.
+
+15. **Why isn't 93.75% demo avoidance a real performance result?** The fixture policy classifies 90 of 96 messages from metadata and flags six unknown messages. Full bodies are already bundled and no Gmail call occurs. To claim savings we need actual request/byte measurements against a full-fetch baseline with identical message coverage.
+
+16. **Why native dialog and browser tests?** showModal provides modal semantics and focus containment; the app handles Escape/close and restores trigger focus. jsdom is not a substitute for actual modal behavior, so Playwright checks keyboard activation, focus, visibility and mobile layout in Chromium. This still is not a complete accessibility audit.
+
+17. **How would resumable Gmail sync avoid duplicates or missing changes?** Use account+message ID unique keys, transactional page upserts/checkpoints and idempotent replay. Capture a history baseline before enumeration, replay changes afterward and reconcile periodically. Expired history 404 triggers full rescan. This is a documented future design, not implemented Phase 1 behavior.
+
+18. **Why browser-first, and where would tokens live?** Static hosting and local processing suit one personal account and a low operating budget. The browser cannot hide a client secret or guarantee closed-app work. Implemented GIS access tokens stay only in memory, with explicit consent/reconnect; IndexedDB would hold minimized metadata and checkpoints, never long-lived browser credentials. SaaS/offline access requires a separate backend security design.
 
 Practice each answer with the actual relevant function or ADR. Do not claim production users, accuracy, real-account Google acceptance or paid infrastructure experience from mocked milestones.
 
@@ -77,3 +96,11 @@ Licensing follow-up: a free reference is not unrestricted asset ownership; docum
 3. **How can a collapsed sidebar fail despite a passing click test?** A CSS class can change while legacy fixed main width leaves a blank area. Our regression compares actual row width before/after and checks reload state.
 4. **How do you migrate UI settings safely?** Validate an exact legacy allowlist, retain old enum choices, add a safe sidebar default in memory, and write only on explicit save. Never expand the onboarding record or serialize private runtime state.
 5. **What did tests fail to prove?** Chromium checks demonstrate specific navigation, search, focus, contrast and source-state behavior with synthetic fixtures. They do not prove productivity, screen-reader compatibility, cross-browser support or owner visual acceptance.
+
+## Phase 3B reader questions and answers
+
+1. **Why separate metadata sync from FULL retrieval?** The inbox needs headers/labels for indexing and classification; the active reader needs content only on explicit selection. Separate repositories keep retrieval depth and retention independently testable, without new Gmail permissions or writes.
+2. **Why does Base64URL decoding not finish text decoding?** It yields bytes, not Unicode text. We then apply a supported charset with fatal TextDecoder validation. Alphabet, canonical padding/bits and byte limits are checked before allocation; unsupported legacy encodings fail visibly.
+3. **How do MIME multipart types change selection?** Alternative represents different versions of one body, mixed contains separate sections, and related associates a root with resources. We select plain text, preserve mixed section order and keep files/resources out of the body; bounds prevent recursive amplification.
+4. **How do you stop an old response overwriting a new message?** Abort the old operation, check the signal again after transfer/parsing and match the active selection/session/retry key before exposing state. A same-row guard and app-owned hook deduplicate the active read through layout changes; close clears and reopen refetches.
+5. **What does memory-only privacy guarantee?** The app writes no body/headers/files to storage, URL/history, logs or metrics, and drops active references on lifecycle boundaries. It cannot promise physical heap erasure or control browser/devtools/extension/OS recordings. Numeric, epoch-scoped reader counters remain separate from synthetic sync metrics.

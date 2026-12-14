@@ -1,5 +1,11 @@
 # Documentation index
 
+Current Formatted-reader behavior, security limits and owner acceptance gate are documented in [reader design](architecture/GMAIL_READER_DESIGN.md), [Phase 3B finalization](quality/PHASE_3B_FINALIZATION_REPORT.md) and [verification](quality/VERIFICATION.md). Historical text-only descriptions in these documents are superseded by their 2026-12-13 sections.
+
+The [isolated Formatted email ADR](architecture/ADR/0011-isolated-formatted-email.md) records the rendering and privacy trade-offs.
+
+Phase 3B’s passed owner-operated real-message gate is recorded in [finalization review](quality/PHASE_3B_FINALIZATION_REPORT.md). The earlier [readability report](quality/GMAIL_READABILITY_REPORT.md) remains historical synthetic evidence.
+
 Every document below describes this project. Implemented and planned behavior are distinguished throughout. Verification is local; no cloud deployment occurred. Phase 2 has mocked verification plus separately attributed owner-reported live observations. Phase 3A onboarding is verified with synthetic services; it performs no new real-account test.
 
 ## Root and bootstrap
@@ -112,10 +118,21 @@ Phase 3A updates the existing PRD, roadmap, metrics, UX/design/screen inventory,
 ## Email workspace revision
 
 - [UX research and study protocol](product/EMAIL_UX_RESEARCH.md): sourced evidence/confidence, hypotheses, before/after structure and unexecuted study.
-- [Reader design](architecture/GMAIL_READER_DESIGN.md): future bounded MIME/body/thread reading and safe rendering; current METADATA unchanged.
+- [Reader design](architecture/GMAIL_READER_DESIGN.md): implemented Phase 3B bounded on-demand plain text; thread/HTML/file downloads remain future; metadata sync unchanged.
 - [Sending design](architecture/GMAIL_SEND_DESIGN.md): future explicit compose/review/incremental authority/MIME/uncertain outcomes; no sending now.
 - [AI design](architecture/AI_SUMMARIZATION_DESIGN.md): future summary/action/deadline/deep-analysis consent, evidence, injection evaluation and budgets.
 - [ADR 0007](architecture/ADR/0007-inbox-first-workspace.md): Inbox-first entry and independent display settings decision.
 - [Workspace change report](quality/WORKSPACE_CHANGE_REPORT.md): scoped inventory, preserved uncommitted baseline, evidence and limitations.
 
 [Email-workspace lessons](learning/EMAIL_WORKSPACE_CONCEPTS.md) covers HCI, user-centered/qualitative/quantitative research, usability tests, MIME/threads, incremental consent, safe reading, sending and prompt injection with code walkthroughs and trade-offs.
+
+## Phase 3B plain-text reader
+
+- [Reader architecture](architecture/GMAIL_READER_DESIGN.md): API/MIME/charset bounds, active lifecycle, retry and attachment-transfer limitation.
+- [Reader change report](quality/GMAIL_READER_CHANGE_REPORT.md): exact changed files, security review, measurements and actual verification.
+- [Reader learning notes](learning/EMAIL_READER_CONCEPTS.md): API resource trees, Base64URL/Unicode, safe rendering, races, retention and testing trade-offs.
+- Data model, security/privacy/STRIDE, test strategy, PRD/roadmap and verification reflect the implemented reader including isolated HTML. No attachment API, send, caching or AI capability is implied.
+
+## Reversible email readability repair
+
+[Readability report](quality/GMAIL_READABILITY_REPORT.md) records proven versus hypothesized causes, exact task-specific files, selection rules, synthetic before/after output and checks. [ADR 0010](architecture/ADR/0010-reversible-email-readability.md) explains conservative reversible extraction. Reader architecture/domain/privacy/UX/testing and learning notes describe the active-memory Original/Readable views and inert destination inspection. Earlier HTML-only fallback results remain historical evidence, not a production compatibility claim.

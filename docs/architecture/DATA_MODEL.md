@@ -58,3 +58,21 @@ Key inbox-intelligence.workspace stores exactly schemaVersion (2), sidebarState 
 The current EmailMessage still lacks a persisted thread/content hydration model. Planned full-reader models must add validated threadId, selected MIME text/coverage/error state and account/session-bound retrieval provenance separately. AI evidence must point to validated source records/spans without placing IDs in public URLs. Sending drafts and outbox state require separate privacy/schema decisions; none is stored now.
 
 Display v1 migrates in memory to v2 by preserving density, layout and default view and adding expanded sidebar state. Both versions require their exact field allowlists. Migration/load never writes; the next explicit display save serializes v2. Unknown versions or invalid sidebar states fall back safely. Reset removes only the display key. Mobile drawer open/closed state is not persisted. The original onboarding schema remains v1 and unchanged.
+
+## Phase 3B reader-only contracts
+
+MessageContent in src/domain/messageContent.ts is a separate, memory-only result, never merged into EmailMessage or the indexed collection. It has status (text/partial/unsupported/empty), decoded text, bounded To/Cc/Bcc header strings, AttachmentMetadata (filename/media type/optional byte size) and explicit ReaderNotice codes. All of these except enum notices are potentially sensitive; no IDs, raw payload, attachment bytes or attachment references are exposed to UI by this contract. No storage indexes, serialization or persistence are introduced.
+
+MessageContentRepository.getContent(id, signal) is the separate retrieval port. ReaderState is a discriminated idle/loading/ready/error union; errors contain only fixed safe descriptions. Internal request keys combine selected message ID, source/session and retry revision solely in React memory. Attachment metadata is untrusted display text, not a trusted file identity or executable link. The requested ID and response ID must agree; Google enforces access under users/me.
+
+ReaderMetrics is a frozen numeric allowlist: requestAttempts, retries, successes, failures, cancellations, unsupported, totalDurationMs and nullable lastDurationMs. No message/account/job identifier or filename enters this store. A new authorization generation resets the store and invalidates old reporters. It is separate from the existing synthetic classification/sync MetricEvent stream; neither EmailMessage nor existing onboarding/display formats change. See GMAIL_READER_DESIGN.md for limits, statuses and duration denominators.
+
+## Reversible reader presentation
+
+MessageContent.presentation is optional for compatibility with preconstructed domain fixtures, and populated for decoded reader bodies. It contains originalText, originalFormat (plain/html/mixed), readableSource, a static selection reason and ReadableLink[] (label and validated destination or null). These are private active-reader fields, never added to indexed EmailMessage, stored preferences, URLs/history or telemetry. Original text uses the decoded plain part if present, otherwise decoded HTML source; mixed sections are joined with explicit blank lines. It is not raw Gmail JSON/RFC822. Source strings are immutable and the received MIME tree is not edited.
+
+Readable links retain sensitive destinations in memory only, capped at 200 unique entries; labels at 512 displayed characters and destinations at 8192 characters. Null means blocked/unavailable, not a synthesized link. View state stores only readable/original and resets on message change. It never becomes a localStorage preference. Existing reader lifecycle cancellation/clearing applies to original strings and link metadata together.
+
+### Formatted representation
+
+ReaderPresentation.formatted can hold two generated documents and remote/unavailable image counts. The blocked document is used first. Only the active reader component owns the image permission. A false formattedDefault keeps combined Readable visible when a single HTML section could omit sibling text or material facts. Both documents have the same private, transient classification as Original.

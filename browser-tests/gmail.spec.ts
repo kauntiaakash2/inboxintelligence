@@ -58,7 +58,7 @@ for (const viewport of [
       .click()
     await page.locator('.message-row').first().click()
     await expect(page.getByRole('dialog')).toContainText(
-      'Message bodies and attachments are not retrieved',
+      'Synthetic full-message body.',
     )
     await page.screenshot({
       path: `output/playwright/phase2-detail-${viewport.width}.png`,

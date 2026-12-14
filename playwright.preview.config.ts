@@ -10,6 +10,9 @@ export default defineConfig({
     '**/gmail.spec.ts',
     '**/workspace.spec.ts',
     '**/simplification.spec.ts',
+    '**/reader.spec.ts',
+    '**/readability.spec.ts',
+    '**/formatted.spec.ts',
   ],
   use: { ...base.use, baseURL: 'http://127.0.0.1:4102' },
   webServer: {

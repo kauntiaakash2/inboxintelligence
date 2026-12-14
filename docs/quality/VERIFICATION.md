@@ -1,5 +1,85 @@
 # Verification record
 
+## Phase 3B release audit — 2026-12-14
+
+The owner reported 22/22 passes for one real Coursera message. Synthetic final verification passed 306 tests, 52 development and 49 production-preview Chromium scenarios. Statement coverage was 93.98%. Production audit found zero advisories. The full audit exited 1 with 13 moderate development entries from two minimatch advisories. The [release ledger](PHASE_3B_FINALIZATION_REPORT.md#verification-ledger) records the scope, commands, interrupted browser context, lockfile retry, results and residual risks. The owner approved the local checkpoint only and accepted both minimatch risks under the documented lint-only assumptions. The full audit remains failed. The single-message result does not extend to unsupported MIME, image or stylesheet formats. No publication, merge or deployment is authorized.
+
+## 2026-12-14 — reader palette and landing alignment
+
+Synthetic fixtures only. The first palette test exposed an isolated document following the OS scheme. After passing the active root scheme explicitly, the Chromium checks exercised dark, light and dark again at 320, 390, 768 and 1440 CSS pixels. They sampled text, heading and link contrast on a white sender table, checked right alignment and overflow, and verified click-only navigation and image consent. Light mode was simulated through the document root. Public checks covered shared gutters and interactive preview rows. This evidence does not establish full accessibility, cross-browser compatibility or real-mail acceptance.
+
+- `npm run typecheck`, `npm run lint` and `npm run build` passed with exit 0.
+- `npm run test:coverage` passed independently with exit 0, 304 tests in 15 files, 93.45% statements, 89.91% branches, 94.96% functions and 95.23% lines. One reader UI test timed out during the earlier concurrent run. No timeout was increased.
+- `npm run test:e2e -- --workers=3` passed 52 development tests with exit 0 after an earlier run ended with exit 143.
+- `npx playwright test --config playwright.preview.config.ts --workers=3` passed 49 production preview tests with exit 0.
+
+## 2026-12-13 — isolated Formatted email view
+
+The owner-facing development origin `http://127.0.0.1:5173/` returned HTTP 200 after the final build. Its served `ReaderBody.tsx` module contained the latest image-only empty-state string (`No text was extracted`). This checks the local server's source response, not a previously open browser tab; owner acceptance still requires a hard reload.
+
+A later complete development run exited 1 with 49/50 passing when the existing 390px onboarding case timed out waiting for its save button. The isolated case passed immediately (exit 0, 1/1). An uninterrupted complete rerun then passed 50/50 (exit 0). The timeout's exact cause was not established; it did not reproduce in the isolated or final complete run.
+
+Status: **PASS — synthetic and intercepted-browser verification; owner real-message acceptance pending.** Source inspection showed that Readable flattened HTML and Original displayed decoded source, so neither could preserve sender layout, clickable links or images. A bounded parse5 allowlist serializer now emits sanitized HTML for an opaque sandboxed iframe. Links require explicit clicks and open a new tab; remote HTTPS images are blocked until per-message consent. Readable and Original remain. A material-fact/term-overlap gate prevents a mismatched HTML alternative from becoming the default over clean plain text. This does not prove the original owner-reported Coursera message is fixed or that output exactly matches Gmail.
+
+Commands and observed results: `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0; `npm run test:coverage` exit 0 with 304 tests in 15 files and 93.67% statements / 90.57% branches; `npm run build` exit 0 (App chunk 239.89 kB raw / 69.90 kB gzip); `npm run test:e2e -- --config playwright.config.ts` exit 0 with 50/50 Chromium scenarios; `npx playwright test --config playwright.preview.config.ts` exit 0 with 47/47 Chromium scenarios; `git diff --check HEAD` exit 0. The first full development Chromium run exited 1 (46 passed, 4 failed) because an image-only HTML sibling displaced valid plain text; a visible-text gate fixed it. An isolated rerun passed those 4 tests, followed by a 50/50 full pass. No failure is hidden by the final result. Screenshots under ignored `output/playwright/formatted-390.png`, `formatted-1440.png` and `formatted-images-*.png` contain only synthetic data.
+
+Security browser evidence: computed table-cell alignment persisted; no remote image request occurred before consent; one synthetic image request followed consent; a validated link opened only after click in a separate tab; `javascript:` anchor did not become an active link; script did not execute; no Gmail write request occurred; closing removed the iframe. The frame has an opaque origin, no script permission and a restrictive CSP. These tests do not establish full WCAG conformance, cross-browser compatibility, sanitizer perfection or real-mail fidelity. CID/attachment images, class-based CSS, unsupported MIME/charsets and Gmail image-proxy behavior remain gaps.
+
+## 2026-12-08 — owner retest investigation and diagnostic fallback
+
+The owner retested the original Coursera message after the previous synthetic repair and reported 4 pass, 11 fail and 1 not applicable. Seven content complaints remain: CSS, invisible padding, tracking URLs, structure, price, deadline and unsubscribe. The actual MIME/selection boundary is unknown because no structural JSON has been collected. Original visual-layout expectations, unavailable destination inspection, uncertain clipboard operation and retained operating-system clipboard text are not independently confirmed data-integrity or security defects.
+
+The local `127.0.0.1:5173` server returned HTTP 200 and served the latest reader modules; after this change its served module contained the `phase3b-diagnostic-v2` marker and manual-copy field. The repository has no service-worker registration. The owner's previously open tab could still have run an older module; that remains unverified until the visible marker is checked after a hard reload.
+
+Focused synthetic evidence confirms the former all-three contamination branch could replace plain text with unrelated/incomplete HTML. New cases cover omitted/altered price, date/deadline, numeric condition, legal text and unsubscribe, plus a valid equivalent alternative. The diagnostic now provides a selectable read-only strict JSON field for blocked/unavailable Clipboard API paths. Browser tests check the field, version marker, Original exact equality after diagnostic refetch, inert plain-text URLs, record cleanup and expected clipboard persistence. None of these tests establish the real message's MIME structure or a successful owner retest.
+
+| Command                                                     | Result                                                                                                                   |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `npm run typecheck`                                         | PASS, exit 0                                                                                                             |
+| `npm run lint`                                              | PASS, exit 0                                                                                                             |
+| `npm run format:check`                                      | PASS, exit 0; final documentation check passed                                                                           |
+| `npm run test:coverage`                                     | PASS, exit 0: 296 tests/14 files; 94.07% statements, 91.07% branches, 95.85% functions, 95.55% lines in configured scope |
+| `npx playwright test browser-tests/readability.spec.ts`     | PASS, exit 0: 10 focused development Chromium scenarios                                                                  |
+| `npm run test:e2e`                                          | PASS on second complete run, exit 0: 48/48; first complete attempt exited 1 after screenshot timeout                     |
+| `npm run build`                                             | PASS, exit 0: App 233.08 kB raw / 67.61 kB gzip                                                                          |
+| `npx playwright test --config=playwright.preview.config.ts` | PASS, exit 0: 45 intercepted production-preview Chromium scenarios                                                       |
+| `git diff --check HEAD`                                     | PASS, exit 0; final documentation check passed                                                                           |
+
+This is a correctness and diagnostic-access pass; the original real-message acceptance remains **FAIL / diagnostic evidence pending**. See [finalization investigation](PHASE_3B_FINALIZATION_REPORT.md) for classification of the owner's observations.
+
+The first final-code `npm run test:e2e` attempt exited 1: **47 passed, 1 failed**. The sole failure was a 30-second `page.screenshot` timeout in the pre-existing synthetic 1440px Gmail scenario, after the message-detail assertion had passed and fonts had loaded. `npx playwright test browser-tests/gmail.spec.ts --grep 1440px` then exited 0 (1 passed, 5.0s total). A second complete development run then passed 48/48 (exit 0). The capture timeout is not evidence of a reader-content regression; it remains recorded rather than hidden.
+
+## 2026-12-08 — responsive diagnostic and synthetic readability remediation
+
+Owner-authorized independent real-message acceptance **failed before this change**: the original Coursera message still showed CSS, invisible padding and long URLs in Readable. The exact MIME/selection boundary remains unmeasured. The independent metadata sync loaded 100/100 selected messages, 0 failures, in 24,091 ms excluding consent, with 101 attempts (1 list, 100 metadata) and 0 retries; Spam/Trash excluded and more mail exists beyond the sample. These are owner-provided observations. A real-message screenshot captured outside this session was not retrieved or used.
+
+The old three-signal rule had a verified synthetic false negative for unrecognized tracking-query keys; a plain-only presentation-residue fixture also failed. Both were reproduced with failing tests before remediation. The new strong-residue/HTML-overlap and conservative plain-cleanup paths pass synthetic tests; real-mail acceptance remains pending. The diagnostic panel moved inside the active reader and browser tests reach it at 320, 390, 768, 1024 and 1440px.
+
+| Command                                                     | Status and result                                                                                                        |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `npm run typecheck`                                         | PASS, exit 0                                                                                                             |
+| `npm run lint`                                              | PASS, exit 0                                                                                                             |
+| `npm run format:check`                                      | PASS, exit 0 after documentation formatting                                                                              |
+| `npm run test:coverage`                                     | PASS, exit 0: 286 tests/14 files; 93.92% statements, 90.99% branches, 95.78% functions, 95.51% lines in configured scope |
+| `npm run build`                                             | PASS, exit 0 after documentation; App 230.48 kB raw/66.75 kB gzip                                                        |
+| `npm run test:e2e`                                          | PASS, exit 0: 47 development Chromium scenarios                                                                          |
+| `npx playwright test --config=playwright.preview.config.ts` | PASS, exit 0: 44 production-preview Chromium scenarios                                                                   |
+| `git diff --check HEAD`                                     | PASS, exit 0 after documentation updates                                                                                 |
+
+Production preview has no structural enable/copy control and a synthetic clipboard sentinel stays unchanged. Source inspection confirms production does not pass the report callback through the hook/repository/parser; the helper code is partly bundled but inactive. Existing read-only, no-content-persistence, cancellation and inert-rendering tests pass. Real Coursera acceptance is **OWNER ACCEPTANCE PENDING**, so Phase 3B is not a finalized checkpoint. The [finalization report](PHASE_3B_FINALIZATION_REPORT.md) documents the owner steps and limitations.
+
+## 2026-12-07 — Phase 3B finalization diagnostics (synthetic only)
+
+Writable preflight passed on `feat/gmail-message-reader` at `acb16fb`; cumulative reader/readability work remained uncommitted. Before edits, typecheck, ESLint, formatting, 269 tests/14 files with coverage, build, 41 development Chromium and 38 production-preview Chromium scenarios all exited 0. The owner had separately reported that the real Coursera message still failed readability; no real mail was accessed in this run.
+
+After development-only structural diagnostics and signal-combination regressions: `npm run typecheck` exit 0; `npm run lint` exit 0; `npm run format:check` exit 0; `npm run test:coverage` exit 0 with **279 tests/14 files**, 94.71% statements, 92.61% branches, 96.87% functions and 96.20% lines in the configured scope; `npm run build` exit 0; `npm run test:e2e` exit 0 with **42 development Chromium scenarios**; `npx playwright test --config=playwright.preview.config.ts` exit 0 with **39 production-preview Chromium scenarios**; `git diff --check HEAD` exit 0. A targeted readability browser run first failed because the test closed the reader before inspecting a correctly cleared diagnostic record; the corrected split-pane case passed 4/4 before the complete suites. No failure is hidden in the final pass counts.
+
+The final production App chunk is 227.66 kB raw / 66.08 kB gzip versus 226.04 / 65.53 kB at baseline. This comparison includes the current changes and is not a performance outcome. `rg` found no development diagnostic label in `dist/assets`. Chromium browser suites cover 320/390/768/1024/1440px across representative views, existing reduced-motion/contrast/keyboard/zoom scenarios, source switching, OAuth mocks and reader races; formal screen-reader and Firefox/WebKit checks remain unexecuted. Project browser cache contains Chromium, not Firefox/WebKit.
+
+Fresh `npm audit --json` exited 1: **14 development-tree advisories (11 critical, 3 moderate)**, centered on ESLint and transitive `minimatch`; `npm audit --omit=dev --json` exited 0 with **zero production dependency advisories**. The findings were not introduced by this finalization pass; no major upgrade or force-fix was attempted. Reachability from shipped browser code is unconfirmed and the affected packages are development tools. Review compatible fixes separately before broader CI/release use. Offline audit had reported zero from stale cache and is not used as the current result.
+
+Synthetic intercepted FULL measurements refreshed by the development browser suite: 1440px two attempts/two successes/zero retries/failures/cancellations, 124 ms total and 63 ms last; 390px two/two/zero, 120 ms total and 61 ms last. Each fixture intentionally delays the response; values are browser-observed, not Gmail latency or optimization evidence. No separate parser/extractor timing is instrumented. Owner-operated original-message acceptance is **PENDING**. See [finalization report](PHASE_3B_FINALIZATION_REPORT.md).
+
 Current: Phase 2 release checks refreshed on 2026-11-03. The owner supplied aggregate live timing/request measurements; the latest report confirms 100/100 metadata records and zero failures; account lifecycle confirmations remain tracked separately in LIVE_MEASUREMENTS.md. Historical mocked verification is retained below. Historical Phase 1 evidence is retained below.
 
 ## Phase 1 verification — 2026-10-31
@@ -336,3 +416,68 @@ Command logs (ignored .tmp): simplification-coverage-final.log, simplification-b
 Original onboarding schema/mappings/wizard, OAuth service/token lifecycle/scopes, repositories, metadata validation, search selector, analytical calculations, routing hook, dependencies, Vite setup and brand tokens were not changed. Mail/tokens still stay in memory; only allowlisted UI preferences persist. Automated Google checks retain denied/missing-scope/cancelled/401 and no-write coverage; service unit tests retain 403/429/5xx/expiry/retry cases. No new claim about real token revocation or mailbox reliability is made by this UI milestone.
 
 Known trade-offs: filters and source diagnostics require an explicit disclosure; row badges now live in details; Overview and Analytics URLs share Insights. No full-body reader, sending, caching, cross-device UI preferences or new product feature is implemented. [Change report](SIMPLIFICATION_CHANGE_REPORT.md), [audit](../design/UX_SIMPLIFICATION_AUDIT.md), [learning notes](../learning/UX_SIMPLIFICATION_CONCEPTS.md).
+
+## 2026-11-08 — Phase 3B on-demand plain-text reader
+
+Started clean on feat/gmail-message-reader at acb16fb (verified design/simplification foundation). This entry supersedes older statements that FULL reading is only proposed; those describe their historical milestones. No real mailbox, additional scope, Gmail write, credential/config change, dependency installation, commit, push or deployment was used.
+
+### Actual executed checks
+
+| Command / evidence                                        | Result                                                                                                                                                                                                            |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| npm run typecheck                                         | Passed                                                                                                                                                                                                            |
+| npm run lint                                              | Passed with no remaining warnings                                                                                                                                                                                 |
+| npm run format:check                                      | Passed; final report formatting rechecked after writing                                                                                                                                                           |
+| npm run test:coverage                                     | 232 tests / 12 files passed; configured thresholds passed                                                                                                                                                         |
+| npm run build                                             | Passed; final build includes the updated public privacy asset                                                                                                                                                     |
+| npm run test:e2e                                          | 37 development Chromium scenarios passed (1.6m)                                                                                                                                                                   |
+| npx playwright test --config=playwright.preview.config.ts | 34 final production-preview Chromium scenarios passed (57.5s)                                                                                                                                                     |
+| git diff --check                                          | Passed                                                                                                                                                                                                            |
+| Scope / preservation diff                                 | No changes to Google scope/token services, metadata repository/mapper, useMailbox, original preferences/store/hook/wizard/mappings, classifier, selectors, analytics, dependencies/lockfile or Vite configuration |
+
+Coverage: statements 95.52% (811/849), branches 94.01% (676/719), functions 96.19% (177/184), lines 96.58% (736/762). This is the existing configured .ts logic and reusable-component scope, not all feature JSX/CSS/App rendering. Reader hook/parser/request/instrumentation are included; ReaderBody JSX is exercised by component/browser workflows without claiming that percentage covers it.
+
+All 179 baseline unit/component tests remain in the passing 232. New tests exercise strict Base64URL and Unicode, supported and invalid encodings, multipart alternatives/mixed/related roots, empty/missing/HTML/file-only/out-of-line/partial cases, headers/dispositions, ID mismatch, decoded/tree/header/file/stream bounds, recipient/file/text injection, 401/403/404/429/5xx/network failures, bounded retry/Retry-After, expiration before/after response, stalled streams, cancellation, stale metrics and fixed errors.
+
+Component cases verify no FULL before selection, loading, literal malicious text, close/reopen/refetch, same-active deduplication, pane A→B races, retry, disconnect/expiry and unmount. JSDOM lacks native showModal in this environment; a local restored stub mounts content only. Real Chromium verifies dialog/pane behavior, not that stub. Browser checks include mobile full-screen fallback, explicit pagehide clearing, layout changes without extra FULL, delayed disconnect, unsupported HTML/out-of-line notices, no tracker request/HTML nodes/autolinks, no writes and no fixture-private text in console/storage/URL/history/diagnostics. Existing navigation, onboarding, search/filter, Insights, source switching and public/private routing suites pass.
+
+### Observed synthetic reader performance
+
+Final production-preview fixture run: each width connected to intercepted Google services, opened the same message, cleared it and reopened it. The synthetic FULL handler intentionally waits 40ms per request. These are client-observed timings with real browser transfer/parsing/render integration, not real Gmail results, quota units, accuracy, optimization, sync savings or a benchmark.
+
+| Width | FULL attempts | Successes | Failures | Retries | Cancellations | Total retrieval duration | Last retrieval duration |
+| ----- | ------------- | --------- | -------- | ------- | ------------- | ------------------------ | ----------------------- |
+| 1440  | 2             | 2         | 0        | 0       | 0             | 105 ms                   | 55 ms                   |
+| 390   | 2             | 2         | 0        | 0       | 0             | 101 ms                   | 49 ms                   |
+
+Values are rounded to whole milliseconds in the diagnostics UI. Success means validated retrieval; unsupported/partial is separately counted as a subset. These two fixture messages are supported. Durations include transfer, validation/parsing and any backoff, exclude consent and inbox sync. Retries count attempted additional fetches. Other failure/race scenarios are separate tests, not silently included in this table. Real Gmail reader latency and compatibility remain unmeasured.
+
+Aggregate-only artifacts: output/playwright/reader-measurements-1440.json and reader-measurements-390.json. Screenshots inspected with synthetic sender/recipient/file/body fixtures: reader-1440.png and reader-390.png, plus updated selected-pane/workspace and existing source/landing states. Raw fixture strings intentionally include script/event-handler/URL syntax to demonstrate inert rendering. No real content is captured. Local ignored logs: .tmp/reader-coverage-final.log, reader-browser-final.log, reader-preview-verified.log, reader-build-final.log and reader-format.log.
+
+### Security review, corrections and remaining limits
+
+Parser/resource limits, fixed users/me path, response-ID agreement, existing token accessor/invalidation, no-store/omit/no-referrer/redirect rejection, safe errors and three-attempt retry policy protect the request boundary. Selection signals and keyed results reject late completions. Pagehide clears active content synchronously to reduce BFCache restoration; no secure erasure, extension, compromised-origin or browser/OS recording guarantee is made. No existing cache/schema is expanded. Metrics accept only frozen numeric allowlists, with old authorization reporters invalidated on reset.
+
+Failures corrected during implementation: combined idle/loading union did not narrow safely; split literal states fixed it. A legacy charset fixture exposed runtime inconsistency; supported UTF/ASCII decoding is explicit and legacy encodings are unsupported. JSDOM native modal behavior required a content-only local stub plus Chromium verification. Nested diagnostics made old descendant summary locators ambiguous; helpers now target the direct summary. All earlier failing runs are excluded from the passing results above.
+
+Supported MIME is deliberately bounded. HTML-only, unsupported/signed/encrypted MIME, unknown/legacy charsets, complex encoded headers/addresses, raw RFC822, thread expansion and out-of-line text are not fully supported. No attachments.get call, download, preview or byte decoding. **FULL itself can carry inline file data; discarded file bytes may transfer, so zero attachment-byte transfer cannot be guaranteed.** Limits reject rather than silently truncate. User-initiated Retry can repeat a permanently unsupported/error case; there is no automatic unlimited loop. 403 quota errors use explicit recovery; interrupted body streams are not automatically replayed.
+
+Manual real-mail reading, formal assistive-technology/non-Chromium review, broad compatibility datasets and owner UX acceptance remain open. No new audit/Google verification/commercial/privacy certification is claimed. A further compatibility milestone or controlled live test requires explicit owner scope; HTML, files, caching, sending and AI remain separate. [Reader change report](GMAIL_READER_CHANGE_REPORT.md), [architecture](../architecture/GMAIL_READER_DESIGN.md), [lessons](../learning/EMAIL_READER_CONCEPTS.md).
+
+## 2026-11-08 — HTML-only reader repair
+
+Synthetic Coursera-style HTML fallback: 236 unit/component tests with coverage and 35 intercepted production-preview Chromium tests passed; desktop 1440px and mobile 390px screenshots were captured. No real Gmail access. The earlier Phase 3B plain-text-only results below describe the baseline before this repair. See [HTML fallback report](GMAIL_HTML_FALLBACK_REPORT.md).
+
+## 2026-11-09 — reversible real-world readability repair
+
+Inspected feat/gmail-message-reader with existing uncommitted Phase 3B/parse5 work and preserved it. A pre-repair executable synthetic probe proved that contaminated text/plain bypassed HTML fallback. This is not proof of the actual Coursera MIME, which was not accessed. The previous HTML-only repair remains historical evidence; the new report distinguishes causes and hypotheses.
+
+Implemented narrowly conjunctive plain-quality assessment, structured parse5 document extraction, faithful Original text and inert validated destination inspection. Genuine plain/technical/CSS/normal-URL cases remain preferred. Limits, source cancellation, metadata/FULL request separation, scopes, preferences and content-free instrumentation remain unchanged. No cosmetic CSS changes or new dependency in this task.
+
+Actual checks: typecheck, ESLint (no warnings), formatting and production build passed; 269 tests across 14 files passed with coverage (94.90% statements, 93.22% branches, 96.75% functions, 96.11% lines in the existing configured scope). Complete development Chromium: 41 passed in 3.0m. Production preview Chromium: 38 passed in 58.3s. git diff --check passed. New component/browser cases verify exact decoded Original, no active markup/resources, explicit text-only destination inspection, no extra request on toggles and per-message mode/destination cleanup. Existing auth/source/race/onboarding/navigation/filter/analytics cases remain passing.
+
+The pre-repair probe expected the original contaminated result and passed before implementation; it was replaced with a regression for the corrected selection. Initial development failures included a mismatched script character in a test, a stale import and ESLint-sensitive regex expressions. Corrected these without stripping language joiners, disabling validation or weakening checks. Full passing runs above exclude those failures.
+
+Synthetic captures/output were inspected at 1440px and 390px: output/playwright/readability-before.txt, readability-after-{1440,390}.txt and readability-{1440,390}.png. The fixture uses reserved domains, generated opaque strings and fabricated pricing/date/legal text; no owner message, account, address or actual tracking URL was saved. Local ignored command logs are .tmp/readability-{coverage,browser-full,production,build,format}.log. View/link inspection remains one FULL request per explicit opening and creates no outbound action.
+
+Known gaps: conservative heuristics/possible missed contamination, plain-only messages, arbitrary CSS cascade/responsive visibility, complex visual tables, other engines/assistive technology and actual reported-message compatibility. Original is decoded body text, not RAW MIME/RFC822. Original/derived/link data remains active memory, not secure physical erasure. Link validation is not a safety endorsement. No real Gmail, additional permission, write, commit, push, paid service or deployment occurred. [Full readability report](GMAIL_READABILITY_REPORT.md) includes exact task-specific files, decision rules, before/after output, preservation and security limits.

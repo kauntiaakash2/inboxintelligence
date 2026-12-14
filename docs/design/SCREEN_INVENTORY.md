@@ -1,5 +1,9 @@
 # Screen inventory
 
+**2026-12-14** — The landing preview lets visitors select synthetic messages and inspect their classifications. The reader groups sender and date above a compact toolbar. Formatted email adapts to the root color scheme. No new route or saved theme setting was added.
+
+**2026-12-13 reader addition:** Formatted is implemented for supported inline HTML in both dialog and pane, with blocked-image and explicit image-consent states. Readable and Original remain implemented. The owner passed all 22 checks on one real message. Exact Gmail parity and CID images remain unsupported.
+
 | Screen or state                            | Status      | Scope / evidence                                                                                                 |
 | ------------------------------------------ | ----------- | ---------------------------------------------------------------------------------------------------------------- |
 | Overview                                   | Verified    | Synthetic counts, category donut, priority list, senders and processing; browser evidence in verification report |
@@ -57,8 +61,8 @@ The previous light-only/dark-mode-planned entry is superseded: a consistent dark
 | Inbox-first /app and explicit /app/inbox      | Verified | Global search, familiar rows/read state, category/priority filters and contextual insights   |
 | Overview /app/overview and Analytics          | Verified | Consolidated Insights; both legacy URLs retained; original analytical calculations unchanged |
 | Density/layout/default display settings       | Verified | Separate strict local enum record; independent reset and storage-failure fallback            |
-| Wide reading pane / narrow dialog             | Verified | Already-loaded synthetic text or live metadata only; no FULL retrieval                       |
-| Full plain-text / HTML / thread reader        | Planned  | Separately scoped API/content/security follow-ups                                            |
+| Wide reading pane / narrow dialog             | Verified | Synthetic fixture text or Phase 3B on-demand live plain text; shared reader                  |
+| HTML / thread reader                          | Planned  | Separately scoped API/content/security follow-ups                                            |
 | Compose/reply/forward/send                    | Planned  | Design only; no new scope or transport                                                       |
 | Own summaries/actions/deadlines/deep analysis | Planned  | No model integration or native Gemini-summary API                                            |
 | Comparative user study                        | Planned  | Protocol documented; no participants/results                                                 |
@@ -68,3 +72,11 @@ Executed browser evidence, before/after screenshots and limitations belong in ..
 ## Simplification revision
 
 Current surfaces supersede earlier navigation/card composition descriptions above. Inbox, Insights and Settings are the three primary destinations. Desktop expanded/rail states persist independently of onboarding; mobile uses a transient native drawer. Filters and source controls are disclosures. There is no empty reading pane, category shortcut sidebar, duplicate display control or application marketing footer. See [audit](UX_SIMPLIFICATION_AUDIT.md) and [verification](../quality/VERIFICATION.md) for executed evidence and open acceptance limits.
+
+## Phase 3B reader surfaces
+
+Implemented: live plain-text loading, successful/empty/partial/unsupported MIME content, error/Retry, inert recipient/file metadata, selected pane, mobile full-screen native dialog, source-disclosure aggregate diagnostics and active-content cleanup. HTML, thread expansion, attachment previews/downloads and body caching remain planned. Verification labels refer to the synthetic evidence recorded in ../quality/VERIFICATION.md; no real-mail or screen-reader certification.
+
+## Reversible readability repair
+
+Implemented: conservative MIME alternative quality selection, structured HTML-derived text, Readable/Original select and contextual inert destination inspection. Synthetic desktop 1440px/mobile 390px and pane cleanup are exercised; original text and inspection reset with message lifetime. No new route, navigation destination, body cache or external navigation action. Actual Coursera MIME and broad production/assistive-technology compatibility remain unverified. See ../quality/GMAIL_READABILITY_REPORT.md.

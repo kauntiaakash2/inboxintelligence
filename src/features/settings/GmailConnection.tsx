@@ -21,7 +21,8 @@ export function GmailConnection({
   return (
     <section className="connection-panel" aria-label="Gmail authorization">
       <div>
-        <strong>Gmail · read-only metadata</strong>
+        <strong>Gmail · read-only access</strong>
+        <p>Sync reads metadata. Opening a message requests its full content.</p>
         <p
           role={
             state.status === 'error' || state.status === 'expired'
