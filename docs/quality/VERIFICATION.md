@@ -1,5 +1,13 @@
 # Verification record
 
+## Local-first CI policy
+
+The prior push and PR runs below are historical. Standard verification now runs on PRs targeting main or manual dispatch. It checks a clean npm ci installation, formatting, TypeScript, ESLint, the complete unit/component suite and a production build. Superseded runs cancel within a PR or manual ref and mode. Cached npm downloads never replace lock validation.
+
+Use [release verification](../../CONTRIBUTING.md#release-verification) locally or select the release input after dispatch becomes available on the default branch. The same tests run once with coverage in release mode. Extended checks include intercepted Chromium in development and preview, hostile markup, external request and consent checks, lifecycle and diagnostics checks, plus explicit production and full dependency audits. Audit failures remain visible, including previously accepted advisories. Manual threat review, privacy and owner acceptance gates still apply. No workflow requests AI services, uses live Gmail or deploys.
+
+The optional WASM lock repair in 22002c9 was verified on 26cf24d by [push](https://github.com/kauntiaakash2/inboxintelligence/actions/runs/49238726224) and [PR](https://github.com/kauntiaakash2/inboxintelligence/actions/runs/49238734388) before the trigger change. Keep those results separate from the new PR-only execution.
+
 ## Clean installation follow-up for PR #1
 
 Reproduced with fresh directories containing only the two manifests, no node_modules, ordinary `npm ci` with scripts enabled, default hoisting, no omission or legacy peer flags and a shared temporary download cache. WSL2 Ubuntu 22.04.5 Linux x64 glibc matches the runner architecture, not its Ubuntu 26.04 image. The reference pair used a temporary node-linux-x64 binary and npm CLI. No global toolchain changes.

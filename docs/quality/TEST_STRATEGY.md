@@ -16,7 +16,7 @@ Playwright browser tests cover desktop/mobile screenshots, navigation, search/fi
 
 ## Commands and CI
 
-Run types, lint, test:coverage and build; browser test script starts/reuses local Vite. CI runs npm ci, format checking, types, lint, coverage and build on pushes/PRs without secrets or deployment. Browser checks are locally executable but are not yet in CI because browser system dependencies need a deliberate runner configuration. Coverage includes pure feature/service/repository .ts files and reusable components, not all App.tsx rendering. Thresholds: 80% statements/lines/functions and 75% branches. Report scope alongside percentages.
+Run types, lint, test:coverage and build; browser test script starts/reuses local Vite. Standard CI runs npm ci, formatting, types, lint, unit/component tests and build for PRs targeting main or manual dispatch. The manual release option substitutes coverage for the ordinary test invocation and adds intercepted development and preview Chromium security scenarios plus production and full dependency audits. See [contribution instructions](../../CONTRIBUTING.md#local-first-verification). Coverage includes pure feature/service/repository .ts files and reusable components, not all App.tsx rendering. Thresholds: 80% statements/lines/functions and 75% branches. Report scope alongside percentages.
 
 ## Mocked Phase 2 verification and future tests
 

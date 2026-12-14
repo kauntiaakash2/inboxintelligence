@@ -20,6 +20,10 @@ Use npm and commit its lockfile. Check official documentation before changing se
 
 Never request Gmail passwords; access actual mail in mock milestones; store tokens in localStorage, IndexedDB, source or logs; render raw email HTML; load remote email images before explicit per-message consent; send email content to external models; commit secrets; invent Google verification, accuracy, savings, user counts, or test results. VITE_ configuration is public. Metric events must be allowlisted and content-free. Ask before host changes, external account operations, publication, paid resources, deployment, destructive commands, or anything outside authorized scope. Do not modify Git identity. Do not push without approval.
 
+## Local-first verification
+
+Run the standard checks locally before opening a PR. Quality checks run on PRs targeting main and manual dispatch only. A branch push alone provides no CI evidence. Use CONTRIBUTING.md for commands. The manual release option runs the full test suite with coverage once, both synthetic Chromium suites and both dependency audits. Keep release gates, privacy review and owner approvals independent of the standard PR result. Investigate any new finding. Never use a real mailbox or upload browser traces for CI. Do not request AI review automatically.
+
 ## Testing and documentation
 
 Run `npm run typecheck`, `npm run lint`, `npm run test:coverage`, and `npm run build` for relevant implementation changes. Use deterministic boundary, rule precedence, unknown, empty, and failure tests. Browser verification must exercise actual rendered interactions and narrow/wide viewports; record limitations honestly. Do not claim untested code works. Keep README, roadmap, screen inventory, engineering journal, and verification report synchronized with feature status. Record important decisions in ADRs. Metrics must specify synthetic versus real, formula, and limitations.
