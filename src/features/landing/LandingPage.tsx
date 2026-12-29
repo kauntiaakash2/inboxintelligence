@@ -95,7 +95,7 @@ const faqs = [
   ],
   [
     'Where does my data go?',
-    'Authorized requests go directly from your browser to Google. Access tokens, loaded message content and diagnostics stay in page memory. Your browser saves display and setup preferences. Local mailbox storage is off unless you turn it on in Settings. Disconnect clears live mail, locks any local storage and asks Google to revoke access.',
+    'Authorized requests go directly from your browser to Google. Access tokens, message bodies and diagnostics stay in page memory. Your browser saves display and setup preferences. Local mailbox storage is off unless you turn it on in Settings. It then saves sender, subject, date and label details for messages you import. Disconnect clears live mail, locks any local storage and asks Google to revoke access.',
   ],
   [
     'Which accounts are supported?',
@@ -267,10 +267,12 @@ export function LandingPage() {
           <div>
             <ul className="privacy-points">
               <li>
-                <Check size={18} /> Tokens and loaded email stay in page memory.
+                <Check size={18} /> Tokens and message bodies stay in page
+                memory.
               </li>
               <li>
-                <Check size={18} /> Only declared preferences are saved locally.
+                <Check size={18} /> Sender, subject and date details are saved
+                in your browser only if you turn on storage and start an import.
               </li>
               <li>
                 <Check size={18} /> Remote images stay blocked until you choose
@@ -283,8 +285,8 @@ export function LandingPage() {
             </ul>
             <p className="privacy-caveat">
               Metadata is still sensitive. Browser storage is not encryption,
-              and same-origin scripts or device access remain risks. Full
-              caching and historical sync are not implemented.
+              and same-origin scripts or device access remain risks. Imports
+              cover up to 5,000 messages, not a full mailbox.
             </p>
             <a className="inline-link" href={privacyNotice}>
               Read the development privacy notice <ArrowUpRight size={16} />

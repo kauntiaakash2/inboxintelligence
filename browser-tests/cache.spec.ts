@@ -86,7 +86,7 @@ test('mobile consent, cancellation, input validation, renewal and current deleti
   expect(state.calls).toBe(0)
   await page.getByRole('spinbutton').fill('5000')
   await click(page, 'Allow local storage')
-  await expect(page.getByText(/Future import limit: 5000/)).toBeVisible()
+  await expect(page.getByText(/Import limit: 5000/)).toBeVisible()
   expect(await records(page)).toEqual({ entries: 0, accounts: 1, clean: true })
   expect(google.requests).toHaveLength(5)
   expect(

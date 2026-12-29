@@ -10,6 +10,7 @@ export default defineConfig({
     '**/gmail.spec.ts',
     '**/cache.spec.ts',
     '**/restore.spec.ts',
+    '**/import.spec.ts',
     '**/workspace.spec.ts',
     '**/simplification.spec.ts',
     '**/reader.spec.ts',

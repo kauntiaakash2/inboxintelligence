@@ -348,5 +348,6 @@ export function summary(a: Account, rows: unknown[]) {
     stop: j.stop,
     limit: j.limit,
     reservations: j.reservations,
+    updatedAt: j.updatedAt,
   }
 }

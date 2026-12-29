@@ -91,6 +91,7 @@ export interface Writer {
     | 'reason'
     | 'state'
     | 'restarts'
+    | 'updatedAt'
   > & {
     discovered: number
     pending: number
@@ -349,6 +350,8 @@ export class MailCache {
     write: boolean,
     fn: (s: Stores, a: Account) => Promise<T>,
     fence?: Fence,
+    /** False when a write does not change import progress. */
+    touch = true,
   ) {
     const b = this.#binding(p)
     const { value, expires } = await this.#tx(
@@ -376,7 +379,7 @@ export class MailCache {
         this.#check(b.session)
         ensure(this.now() < a.expiresAt, 'locked')
         if (write) {
-          a.job.updatedAt = now
+          if (touch) a.job.updatedAt = now
           account(a, b.key)
           await request(s.control.put(a))
         }
@@ -444,10 +447,16 @@ export class MailCache {
   }
   async renew(p: Permit, confirm: 'renew') {
     ensure(confirm === 'renew')
-    await this.#access(p, true, async (_, a) => {
-      a.consentAt = this.now()
-      a.expiresAt = a.consentAt + windowMs
-    })
+    await this.#access(
+      p,
+      true,
+      async (_, a) => {
+        a.consentAt = this.now()
+        a.expiresAt = a.consentAt + windowMs
+      },
+      undefined,
+      false,
+    )
   }
   async #rotate(s: Stores) {
     const value = crypto.randomUUID()
@@ -692,6 +701,7 @@ export class MailCache {
           state,
           restarts,
           selectedCount,
+          updatedAt,
         } = f.job
         return {
           stop,
@@ -703,6 +713,7 @@ export class MailCache {
           reason,
           state,
           restarts,
+          updatedAt,
           discovered: selectedCount,
           pending: f.pending,
           failed: f.failed,

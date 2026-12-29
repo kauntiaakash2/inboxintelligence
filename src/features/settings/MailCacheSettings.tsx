@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { ImportControls } from './ImportControls'
 import type { useMailboxCache } from '../../hooks/useMailboxCache'
 import type {
   AuthorizationState,
@@ -44,21 +45,24 @@ export function MailCacheSettings({
         ) : status ? (
           <p>
             Cache unlocked until {new Date(status.expiresAt).toLocaleString()}.
-            Future import limit: {status.limit}. No automatic renewal or import.
+            Import limit: {status.limit}. No automatic renewal or import.
           </p>
         ) : (
           <p>Session only. Any retained cache stays locked until verified.</p>
         )}
         {notice && <p>{notice}</p>}
-        {restored?.complete && restored.messages.length > 0 && (
-          <p className="restore-timing">
-            {restored.messages.length} saved messages restored. First batch{' '}
-            {Math.round(restored.firstBatchMs)} ms, all{' '}
-            {Math.round(restored.totalMs ?? 0)} ms.
-          </p>
-        )}
+        {restored &&
+          restored.totalMs !== null &&
+          restored.messages.length > 0 && (
+            <p className="restore-timing">
+              {restored.messages.length} saved messages restored. First batch{' '}
+              {Math.round(restored.firstBatchMs)} ms, all{' '}
+              {Math.round(restored.totalMs)} ms.
+            </p>
+          )}
         {!live && <p>{auth.message}</p>}
       </div>
+      {status && <ImportControls cache={cache} />}
       <div className="cache-actions">
         {live && !status && !busy && (
           <>
@@ -177,9 +181,8 @@ export function MailCacheSettings({
             />
           </label>
           <p>
-            1–5,000 messages. This sets a future foreground import limit. It
-            does not start an import or measure coverage. Your inbox keeps using
-            the live sample until messages are saved.
+            1–5,000 messages. This does not start an import. You start it
+            yourself next, and can pause or cancel it.
           </p>
           <div className="cache-actions">
             <button
