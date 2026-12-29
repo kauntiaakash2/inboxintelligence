@@ -1,5 +1,7 @@
 # Documentation index
 
+**Phase 4A (approved design)** — [ADR 0012](architecture/ADR/0012-account-scoped-metadata.md), [historical import contract](architecture/HISTORICAL_SYNC.md) and [verification matrix](quality/TEST_STRATEGY.md#phase-4-verification-matrix). No mailbox persistence is enabled.
+
 Current Formatted-reader behavior, security limits and owner acceptance gate are documented in [reader design](architecture/GMAIL_READER_DESIGN.md), [Phase 3B finalization](quality/PHASE_3B_FINALIZATION_REPORT.md) and [verification](quality/VERIFICATION.md). Historical text-only descriptions in these documents are superseded by their 2026-12-13 sections.
 
 The [isolated Formatted email ADR](architecture/ADR/0011-isolated-formatted-email.md) records the rendering and privacy trade-offs.

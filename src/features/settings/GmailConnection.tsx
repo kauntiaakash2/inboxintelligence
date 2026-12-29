@@ -22,7 +22,11 @@ export function GmailConnection({
     <section className="connection-panel" aria-label="Gmail authorization">
       <div>
         <strong>Gmail · read-only access</strong>
-        <p>Sync reads metadata. Opening a message requests its full content.</p>
+        <p>
+          Sync reads metadata. Opening a message requests its full content.
+          Disconnect here requests Google revocation and locks any local cache.
+          Manage storage in Settings.
+        </p>
         <p
           role={
             state.status === 'error' || state.status === 'expired'

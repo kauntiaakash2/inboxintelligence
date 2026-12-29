@@ -1,4 +1,4 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react'
 import type {
   ClassifiedMessage,
   EmailRepository,
@@ -35,19 +35,28 @@ export function useMailbox(
   const isLive = auth.status === 'connected'
   const [revision, setRevision] = useState(0)
   const key = `${isLive ? `gmail-${auth.version}` : 'mock'}:${revision}`
+  const [cleared, setCleared] = useState('')
+  const hidden = isLive && key === cleared
   const [result, setResult] = useState<MailboxResult | null>(null)
   const [progressState, setProgress] = useState<{
     key: string
     progress: GmailProgress
   } | null>(null)
+  const clearLive = useCallback(() => {
+    if (isLive) {
+      setCleared(key)
+      setResult(null)
+      setProgress(null)
+    }
+  }, [isLive, key])
   useEffect(() => {
+    if (hidden) return
     const controller = new AbortController()
     const instrumentation = new MemoryInstrumentation()
     const startedAt = performance.now()
     const liveRepository = isLive
       ? new GmailEmailRepository({
-          token: authorization.getToken,
-          unauthorized: authorization.invalidate,
+          authorization,
           signal: controller.signal,
           progress: (progress) => {
             if (!controller.signal.aborted) setProgress({ key, progress })
@@ -97,7 +106,7 @@ export function useMailbox(
         }
       })
     return () => controller.abort()
-  }, [key, isLive, revision, mockRepository, authorization])
+  }, [hidden, key, isLive, revision, mockRepository, authorization])
   useEffect(() => {
     let version = authorization.getSnapshot().version
     return authorization.subscribe(() => {
@@ -111,12 +120,14 @@ export function useMailbox(
   }, [authorization])
   useEffect(() => () => authorization.dispose(), [authorization])
   // A source/session key prevents old private records or metrics flashing after disconnect.
-  const current = result?.key === key ? result : null
+  const current = !hidden && result?.key === key ? result : null
   return {
     auth,
+    hidden,
+    clearLive,
     isLive,
     key,
-    status: current?.status ?? 'loading',
+    status: hidden ? 'ready' : (current?.status ?? 'loading'),
     messages: current?.messages ?? [],
     events: current?.events ?? [],
     coverage: current?.coverage ?? null,

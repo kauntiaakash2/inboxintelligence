@@ -1997,3 +1997,41 @@ select {
     justify-content: center;
   }
 }
+
+.cache-settings {
+  margin-bottom: 16px;
+}
+.cache-settings p {
+  font-size: 14px;
+  color: var(--text-secondary);
+  margin: 12px 0;
+  line-height: 1.55;
+}
+.cache-settings dialog {
+  color: var(--text-primary);
+  width: min(450px, 94vw);
+  margin: auto;
+  max-height: 90dvh;
+  overflow: auto;
+}
+.cache-settings dialog::backdrop {
+  background: color-mix(in srgb, var(--page-bg) 78%, transparent);
+}
+.cache-settings input {
+  display: block;
+  max-width: 100%;
+  margin-top: 8px;
+  padding: 10px;
+  border: 1px solid var(--border-control);
+  background: var(--page-bg);
+  color: var(--text-primary);
+}
+.cache-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.cache-actions .button {
+  white-space: normal;
+  font-size: 13px;
+}

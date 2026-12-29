@@ -8,6 +8,7 @@ export default defineConfig({
     '**/landing.spec.ts',
     '**/onboarding.spec.ts',
     '**/gmail.spec.ts',
+    '**/cache.spec.ts',
     '**/workspace.spec.ts',
     '**/simplification.spec.ts',
     '**/reader.spec.ts',

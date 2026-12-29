@@ -159,7 +159,7 @@ export class GmailAuthorization {
           )
           this.#set(
             'connected',
-            'Gmail authorized with read-only access. Data stays in this page session.',
+            'Gmail authorized with read-only access. The live sample stays in this page session.',
             true,
           )
         },
@@ -196,9 +196,9 @@ export class GmailAuthorization {
       true,
     )
   }
-  async disconnect(): Promise<void> {
+  async disconnect(revoke = true): Promise<void> {
     const token = this.#token
-    const provider = this.#provider
+    const provider = revoke ? this.#provider : undefined
     const attempt = ++this.#attempt
     this.#clear()
     this.#set(

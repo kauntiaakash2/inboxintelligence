@@ -1,5 +1,11 @@
 # Domain and storage model
 
+**4C.3 contract refinement.** Schema and job version remain 1. No store, key, field or index changes. Existing valid records remain readable. Active jobs may carry a rate reason and absolute millisecond retryAfterMs, failed jobs can retain provider deadlines, and completedWithFailures can retain a rate deadline to gate explicit retries. Defer is an in-memory settlement instruction only. It leaves the reserved pending row unchanged. Retryable is a subset of failed, derived from network, unavailable and uncertain codes. Dispatch and timing counters never enter the job.
+
+**4B implemented in isolation.** See [storage subset](HISTORICAL_SYNC.md#phase-4b-implemented-subset). The strict codecs in `src/repositories/mailCache/contracts.ts` use Account with mandatory Job, an explicit consentAt in addition to enabledAt, and three mutually exclusive Entry shapes. No production mailbox records are persisted.
+
+**Phase 4A proposal.** The [exact entry and checkpoint allowlists](HISTORICAL_SYNC.md#physical-schema-and-validation) take precedence for the first cache. EmailMessage and the existing SyncJob and SyncCheckpoint interfaces are unsuitable for direct persistence. Broader indexes and derived tables below are longer-term candidates. One control record owns one job per partition. Each selected ID has a single pending, failed or indexed row. Thread IDs, classification results, snippets and reader fields are excluded.
+
 The TypeScript contract is `src/domain/models.ts`. Existing source fields below are implemented unless explicitly marked planned. Default instances are synthetic; optional Gmail instances are real after explicit authorization, while automated tests use only fake Gmail data; privacy classifications describe real equivalents. Message IDs and history IDs are strings: never parse provider IDs into JavaScript numbers.
 
 | Model                | Fields and meaning                                                                                                                                                  | Relationships / indexes                                                                                                | Privacy classification                                                 |

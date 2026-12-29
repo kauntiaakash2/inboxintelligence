@@ -1,5 +1,7 @@
 # Screen inventory
 
+**Phase 4A — planned only.** Inbox would show compact sync status, cached freshness and searchable loaded coverage. Settings would contain import controls, consent, estimated space, current and all-mail deletion. Locked users could clear all without seeing accounts. No new screen, route or reader control in 4A.
+
 **2026-12-14** — The landing preview lets visitors select synthetic messages and inspect their classifications. The reader groups sender and date above a compact toolbar. Formatted email adapts to the root color scheme. No new route or saved theme setting was added.
 
 **2026-12-13 reader addition:** Formatted is implemented for supported inline HTML in both dialog and pane, with blocked-image and explicit image-consent states. Readable and Original remain implemented. The owner passed all 22 checks on one real message. Exact Gmail parity and CID images remain unsupported.

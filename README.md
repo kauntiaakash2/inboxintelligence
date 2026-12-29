@@ -1,5 +1,7 @@
 # Inbox Intelligence
 
+**Phase 4A design review.** [Historical sync and account isolation](docs/architecture/HISTORICAL_SYNC.md) proposes optional local metadata storage. Today Gmail still uses a session-only sample of up to 100 messages and selected-only reading.
+
 The landing page includes an interactive synthetic inbox. Formatted email follows the workspace color scheme, including messages with white tables. Image pixels stay unchanged. The current workspace uses dark mode and has no theme switcher.
 
 **Reader status (2026-12-14):** A new sandboxed Formatted view displays supported HTML email layout, clickable validated HTTP(S) links and remote images after explicit consent. Readable and Original remain available. The owner reported 22/22 passing checks on the original Coursera message across Formatted, Readable and Original. This clears the single-message functional gate. Earlier failures are historical. No general Gmail parity or accessibility certification follows from this result. Exact Gmail visual parity is not guaranteed; see the [finalization investigation](docs/quality/PHASE_3B_FINALIZATION_REPORT.md).
@@ -79,7 +81,7 @@ Implemented: mock dashboard plus explicit GIS authorization, a bounded Gmail met
 
 ## Roadmap and contribution
 
-Next recommendation: Phase 3B preference usability, portability and aggregate measurement design. Historical import, history sync, adaptive retrieval and corrections remain separate planned milestones with persistence/privacy gates. [Roadmap](docs/product/ROADMAP.md) has dependencies and exit criteria.
+Earlier preference portability proposal (deferred). Historical import, history sync, adaptive retrieval and corrections remain separate planned milestones with persistence/privacy gates. [Roadmap](docs/product/ROADMAP.md) has dependencies and exit criteria.
 
 Read [CONTRIBUTING](CONTRIBUTING.md) and [AGENTS](AGENTS.md) before changes. Run checks and document actual evidence. The owner has not chosen a license; **no LICENSE file is granted**. See [licensing decision](docs/LICENSING.md).
 

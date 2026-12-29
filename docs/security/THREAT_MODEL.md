@@ -1,5 +1,9 @@
 # STRIDE threat model
 
+## Phase 4C.1 identity races
+
+An attacker or delayed request could otherwise confuse one session with another. The isolated bridge rejects stale grant versions before interpreting a response, including a 401. Cross-tab clear and replacement rotate the root epoch. A permit also requires the exact account generation and a current retention window. Empty-cache access rechecks the indexed count on every operation. Broadcast timing is never evidence of authorization. Never expose the synthetic resolver, challenge callbacks, raw references or storage handles to the UI. A compromised origin can still read storage. The future workspace must drop previously displayed data when the session ends.
+
 ## Residual risk after Phase 3B verification
 
 Spoofing remains possible through sender styling, deceptive labels and redirects. No trust decision should use the link label or a valid scheme. Direct HTTPS image requests after consent can identify the user or contact reachable hosts. Tiny-image checks cannot detect every beacon. Synthetic Chromium probes covered foreign markup, CSS loads, alternate sources, forms, opener isolation, referrers and consent reset. Input and output ceilings bound accepted documents but cannot guarantee constant parse time or cap browser layout and image-decoding costs.
@@ -64,3 +68,16 @@ Planned defenses above are not passed implementation tests. Research/user-study 
 | Elevation of privilege: changing scopes, path injection, cross-account selection  | Existing gmail.readonly, fixed users/me GET, restricted encoded ID, token accessor and response ID validation                         | Google enforces mailbox ownership; origin/device compromise can still read an active grant                              |
 
 Close, selection change, disconnect, expiry and unmount races are tested with delayed synthetic responses; pagehide is exercised in Chromium. A previously authorized FULL response cannot restore content after abort. No real account, attachment request, privileged scope or paid infrastructure is part of these tests. HTML sanitization, attachments and cache retention remain future threat reviews.
+
+## Phase 4A proposed trust boundary
+
+The [cache contract](../architecture/HISTORICAL_SYNC.md) would move sensitive metadata from session memory to browser-managed storage. Treat reads as untrusted input. These controls require verification before enrollment is enabled.
+
+| STRIDE                 | Failure                                                                  | Required control and residual risk                                                                                                                                                        |
+| ---------------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Spoofing               | Reassigned address, alias or stale account chooser                       | Fresh scoped profile and up to three prior ID/date checks requiring one match, private-device restriction, deny on mismatch. A digest cannot prove identity or prevent dictionary guesses |
+| Tampering              | Corrupted schema, forged keys, cursor loops or injected subject          | Exact read/write projection, key and count binding, bounded replay, inert text. Hostile same-origin code can still tamper with valid-looking records                                      |
+| Repudiation            | UI reports removal on abort or equates revocation with deletion          | Wait for commit and show independent outcomes. No assertion of forensic erasure or permanent audit trail                                                                                  |
+| Information disclosure | Cached A appears in B, frozen tab, browser backup or script exfiltration | Session and generation gates, limited retention, no offline unlock, invalidate tabs, no external logging. Origin storage has no protection against a compromised app or profile           |
+| Denial of service      | Quota, prolonged lock, eviction or malformed pages                       | Bound rows, cursor history, retries and concurrency. Stop safely, offer session use or confirmed purge. Storage may disappear                                                             |
+| Elevation of privilege | Late workers recreate data after purge, or email frames access storage   | Compare root epoch, generation and run inside transaction. No worker enrollment. Preserve opaque scriptless reader and read-only OAuth. Review third-party scripts before activation      |

@@ -1,5 +1,9 @@
 # Product requirements — Inbox Intelligence
 
+## V1 Phase 4A review — proposed requirements
+
+A returning user on a private browser should be able to verify the same mailbox, search cached metadata and resume a bounded import while the workspace stays interactive. Require opt-in, a 1–5,000 unique-message scope excluding Spam and Trash, partial and stale indicators, disconnect that locks retained records, separate deletion and revocation controls, explicit renewal before the 30-day deadline and an unchanged session-only choice. A completed bounded job cannot establish mailbox completeness. Deny restoration without verified continuity. Preserve the selected-only Phase 3B reader. See the [contract](../architecture/HISTORICAL_SYNC.md) and [exit criteria](ROADMAP.md#phase-4-delivery-checkpoints). No storage or Gmail change in 4A.
+
 ## Approved release scope
 
 These are release targets. The Phase 3B reader remains read-only. Each new permission, data transfer or retention policy requires review.

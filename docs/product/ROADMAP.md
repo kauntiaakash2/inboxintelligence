@@ -9,7 +9,23 @@ The [PRD](PRD.md#approved-release-scope) defines V1–V4. Existing phase numbers
 3. **V3** adds integrations, permission-controlled automation, the extension and Workspace add-on. Verify least privilege and revocation per service.
 4. **V4** advances SaaS feasibility to managed operations only after tenant isolation, compliance, metering and reliability reviews. Meet applicable OAuth requirements before any earlier rollout that requires them.
 
-## Current decision — Phase 3B
+## Phase 4 delivery checkpoints
+
+Phase 3B is integrated. Phase 4A–4G is the V1 delivery sequence for the original Phase 3 historical import and the storage portion of original Phase 4. The original numbered roadmap below remains a historical reference. Its complete-enumeration goal is outside this bounded slice. Incremental History replay retains its separate gate, followed by the original Phase 5 pattern work.
+
+Each step requires the preceding review. The 4A design is approved. 4B is committed locally. 4C.1 adds an isolated identity and continuity adapter verified with synthetic responses. 4C.2 extracts bounded single-attempt requests and reuses them in the session sample. 4C.3 composes durable reservations and bounded retries in an isolated foreground coordinator exercised with intercepted responses. 4D exercises repeated replay, delayed invalidation, clock changes and mixed large metadata in isolation. Next review the [4E handoff](../architecture/HISTORICAL_SYNC.md#phase-4e-plan-only). Live cache integration remains deferred. [Verification matrix](../quality/TEST_STRATEGY.md#phase-4-verification-matrix).
+
+| Step | Scope                                                                             | Exit evidence                                                                                           |
+| ---- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| 4A   | [Architecture and privacy](../architecture/HISTORICAL_SYNC.md)                    | Owner approves identity limitations, retention, deletion and scope                                      |
+| 4B   | Native repository, strict codecs, migration and purge with synthetic handles only | Browser isolation, rollback, blocked upgrade, quota and deletion race tests. No connection to live mail |
+| 4C   | Profile verification, bounded discovery and ingestion behind explicit consent     | Intercepted GETs only, page selection committed first, four-worker bound                                |
+| 4D   | Resume, takeover, failure retry and deduplication                                 | Deterministic fault injection and two-tab replay without gaps                                           |
+| 4E   | Cached workspace and controls                                                     | Authorized progressive search, stale indicators, reader and keyboard regression checks                  |
+| 4F   | Performance and observability                                                     | Reproducible 5,000-row measurements and content-free audit                                              |
+| 4G   | Security review and owner acceptance                                              | Review storage and network evidence, then separately authorized owner checks before release             |
+
+## Prior decision — Phase 3B
 
 The owner reported 22/22 passing checks on the original Coursera message across Formatted, Readable and Original. This clears the single-message functional gate. Earlier failures are historical. No general Gmail parity or accessibility certification follows from this result. The reader includes isolated Formatted display, replacing the earlier R2 proposal for that subset. Checkpoint approval remains separate. Next planned work is initial historical synchronization (original Phase 3), gated on account isolation, retention, deletion and quota design. Incremental synchronization remains original Phase 4. Neither is implemented here.
 

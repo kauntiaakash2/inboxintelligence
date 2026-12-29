@@ -1,7 +1,6 @@
 import type { EmailMessage, EmailRepository } from '../domain/models'
 import { GmailError } from '../services/gmailErrors'
-import { isRecord } from '../services/gmailAuthorization'
-import { normalizeGmailMetadata } from './gmailMetadata'
+import { GmailRequests, retryDelay, type RequestOptions } from './gmailRequests'
 export interface GmailCoverage {
   discovered: number
   loaded: number
@@ -20,12 +19,8 @@ export interface GmailProgress {
   completed: number
   total: number
 }
-interface GmailRepositoryOptions {
-  token: () => string
-  unauthorized: () => void
-  signal: AbortSignal
+interface GmailRepositoryOptions extends RequestOptions {
   progress?: (progress: GmailProgress) => void
-  fetch?: typeof fetch
   sleep?: (milliseconds: number, signal: AbortSignal) => Promise<void>
 }
 export function abortableDelay(
@@ -59,76 +54,37 @@ export class GmailEmailRepository implements EmailRepository {
     metadataAttempts: 0,
     retries: 0,
   }
-  constructor(private readonly options: GmailRepositoryOptions) {}
-  private async request(
-    path: string,
-    parameters: URLSearchParams,
-  ): Promise<unknown> {
-    const url = `https://gmail.googleapis.com/gmail/v1/users/me/messages${path}?${parameters}`
-    for (let attempt = 0; attempt < 3; attempt++) {
-      this.options.signal.throwIfAborted()
-      let response: Response
-      let token: string
+  private requests: GmailRequests
+  constructor(private readonly options: GmailRepositoryOptions) {
+    this.requests = new GmailRequests(options)
+  }
+  private async round<T>(operation: () => Promise<T>): Promise<T> {
+    for (let attempt = 0; ; attempt++) {
+      this.requests.check()
       try {
-        token = this.options.token()
-      } catch {
-        throw new GmailError('unauthorized')
-      }
-      try {
-        // Count actual fetch invocations, not scheduled retries or selected message IDs.
-        this.diagnostics.requestAttempts++
-        if (path === '') this.diagnostics.listAttempts++
-        else this.diagnostics.metadataAttempts++
-        if (attempt > 0) this.diagnostics.retries++
-        response = await (this.options.fetch ?? fetch)(url, {
-          method: 'GET',
-          headers: { Authorization: `Bearer ${token}` },
-          credentials: 'omit',
-          cache: 'no-store',
-          redirect: 'error',
-          referrerPolicy: 'no-referrer',
-          signal: AbortSignal.any([
-            this.options.signal,
-            AbortSignal.timeout(15000),
-          ]),
-        })
-      } catch {
-        this.options.signal.throwIfAborted()
-        throw new GmailError('network')
-      }
-      if (response.status === 401) {
-        this.options.unauthorized()
-        throw new GmailError('unauthorized')
-      }
-      if (response.status === 403) throw new GmailError('forbidden')
-      if (response.status === 429 || response.status >= 500) {
-        if (attempt === 2)
-          throw new GmailError(
-            response.status === 429 ? 'rate_limited' : 'unavailable',
-          )
-        const retryAfter = response.headers.get('Retry-After')
-        const seconds = retryAfter ? Number(retryAfter) : NaN
-        const requested = Number.isFinite(seconds)
-          ? seconds * 1000
-          : retryAfter
-            ? Date.parse(retryAfter) - Date.now()
-            : 0
-        // Stop rather than violating a server-requested wait longer than this interactive job permits.
-        if (requested > 30000) throw new GmailError('rate_limited')
-        await (this.options.sleep ?? abortableDelay)(
-          Math.max(1000 * 2 ** attempt + Math.random() * 250, requested || 0),
-          this.options.signal,
-        )
-        continue
-      }
-      if (!response.ok) throw new GmailError('unavailable')
-      try {
-        return await response.json()
-      } catch {
-        throw new GmailError('malformed')
+        // Dispatch runs synchronously before the first network await.
+        const before = this.requests.attempts
+        const pending = operation()
+        const after = this.requests.attempts
+        if (after.list > before.list || after.metadata > before.metadata) {
+          this.diagnostics.requestAttempts++
+          if (after.list > before.list) this.diagnostics.listAttempts++
+          else this.diagnostics.metadataAttempts++
+          if (attempt) this.diagnostics.retries++
+        }
+        const result = await pending
+        this.requests.check()
+        return result
+      } catch (error) {
+        if (!(error instanceof GmailError) || !error.transient) throw error
+        if (error.retryAfterMs > 30000)
+          throw new GmailError('rate_limited', error.retryAfterMs)
+        const delay = retryDelay(error, attempt + 1)
+        if (delay === null) throw error
+        this.requests.check()
+        await (this.options.sleep ?? abortableDelay)(delay, this.options.signal)
       }
     }
-    throw new GmailError('unavailable')
   }
   async list(): Promise<EmailMessage[]> {
     this.diagnostics = {
@@ -154,35 +110,18 @@ export class GmailEmailRepository implements EmailRepository {
         completed: ids.length,
         total: 100,
       })
-      const params = new URLSearchParams({
-        maxResults: String(100 - ids.length),
-        includeSpamTrash: 'false',
-        fields: 'messages/id,nextPageToken',
-      })
-      if (next) params.set('pageToken', next)
-      const page = await this.request('', params)
-      if (
-        !isRecord(page) ||
-        (page.messages !== undefined && !Array.isArray(page.messages)) ||
-        (page.nextPageToken !== undefined &&
-          (typeof page.nextPageToken !== 'string' || !page.nextPageToken))
+      const page = await this.round(() =>
+        this.requests.listPage(100 - ids.length, next),
       )
-        throw new GmailError('malformed')
-      for (const item of page.messages ?? []) {
-        if (
-          !isRecord(item) ||
-          typeof item.id !== 'string' ||
-          !/^[a-zA-Z0-9_-]{1,128}$/.test(item.id)
-        )
-          throw new GmailError('malformed')
-        if (!seen.has(item.id) && ids.length < 100) {
-          seen.add(item.id)
-          ids.push(item.id)
+      for (const message of page.ids) {
+        if (!seen.has(message) && ids.length < 100) {
+          seen.add(message)
+          ids.push(message)
         }
       }
-      next = page.nextPageToken as string | undefined
+      next = page.next ?? undefined
       this.coverage.hasMore = Boolean(next)
-      if (next && pages.has(next)) throw new GmailError('malformed')
+      if (next && pages.has(next)) throw new GmailError('repeated_cursor')
       if (next) pages.add(next)
       if (pages.size > 100) throw new GmailError('malformed')
     } while (next && ids.length < 100)
@@ -195,23 +134,16 @@ export class GmailEmailRepository implements EmailRepository {
         this.options.signal.throwIfAborted()
         const id = ids[cursor++]!
         try {
-          const params = new URLSearchParams({
-            format: 'METADATA',
-            fields: 'id,internalDate,labelIds,payload/headers',
-          })
-          for (const header of ['From', 'Subject', 'Date'])
-            params.append('metadataHeaders', header)
           messages.push(
-            normalizeGmailMetadata(
-              await this.request(`/${encodeURIComponent(id)}`, params),
-              id,
-            ),
+            await this.round(() => this.requests.sessionMetadata(id)),
           )
         } catch (error) {
           this.options.signal.throwIfAborted()
           if (
             !(error instanceof GmailError) ||
-            (error.code !== 'malformed' && error.code !== 'unavailable')
+            !['malformed', 'missing', 'oversized', 'unavailable'].includes(
+              error.code,
+            )
           )
             throw error
           this.coverage.failed++
@@ -226,6 +158,7 @@ export class GmailEmailRepository implements EmailRepository {
     }
     await Promise.all(Array.from({ length: Math.min(4, ids.length) }, worker))
     this.options.signal.throwIfAborted()
+    this.requests.check()
     this.coverage.loaded = messages.length
     if (ids.length && !messages.length) throw new GmailError('malformed')
     return messages.sort(

@@ -1,4 +1,35 @@
-# Gmail synchronization — bounded retrieval implemented; durable sync planned
+# Gmail synchronization — session sample and isolated durable import
+
+## Phase 4D clock behavior
+
+Within a run, retain the maximum monotonic deadline across lanes alongside the persisted wall deadline. Use the greater remaining interval. Wait at most once per transition and only for 30 seconds or less. Recheck authorization and both clocks. Pause if time is still owed. Storage independently rejects access before consent or after expiry. Budget termination retains the recorded provider deadline. An HTTP-date depends on the client's wall clock at interpretation. Across run termination only the committed wall deadline survives. A forward jump then can permit early retry. A backward jump can delay it. No backend clock, guaranteed timer precision or recovery of unobserved hints is implied.
+
+## Phase 4C.3 retry ownership
+
+Historical requests use one writer per partition and one group at a time. The largest worker deadline wins, including exposed Retry-After. Three total reservations per round, 1s then 2s plus 0–250ms jitter, 30s maximum automatic delay. No queued work starts while the group settles. Only a unanimous supported rate reason on 403 enables backoff. A unanimous dailyLimitExceeded stops as quota, other denials as permission. A rate-limited final attempt records a recoverable outcome and gates more work. See [recovery](HISTORICAL_SYNC.md#phase-4c3-isolated-foreground-coordinator).
+
+## Phase 4C.2 request contract
+
+Implemented in `src/repositories/gmailRequests.ts`. One call makes zero GETs on pre-dispatch rejection or one GET otherwise. No storage, worker pool or sleep in the primitive. All paths use the existing authorized session. See [Google list](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/list), [get](https://developers.google.com/workspace/gmail/api/reference/rest/v1/users.messages/get) and [error handling](https://developers.google.com/workspace/gmail/api/guides/handle-errors).
+
+| Operation               | Projection and limits                                                                                                                                                                                                                                                                                            |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| listPage(size, cursor?) | User me, no q or label filter, includeSpamTrash=false. Application size 1–100. Strict messages/id and nextPageToken, at most size IDs, each 1–128 ASCII letters, digits, underscore or hyphen. 64 KiB streamed JSON. Opaque nonempty cursor up to 4,096 UTF-8 bytes with no control characters or lossy encoding |
+| sessionMetadata(id)     | METADATA with id,internalDate,labelIds,payload/headers. Existing From, Subject and Date projection. Session display labels preserved, empty snippet, no body. 256 KiB streamed JSON                                                                                                                              |
+| metadata(id)            | Same fields, only From and Subject. Return senderName, senderAddress, subject, internalMs, distinct supported labels and fetchedAt. Exclude Spam and Trash after discovery. Drop custom labels, never serialize the session model. No writes                                                                     |
+| Error evidence          | Read at most 8 KiB for selected 400 and 403 responses. Never expose provider text. Other error bodies discarded                                                                                                                                                                                                  |
+
+The caps allow space for JSON escaping and container overhead above ordinary ID and header sizes. Enforce both declared and actual bytes with fatal UTF-8 decoding. Header names are bounded to 128 bytes, values to 32,768 and nonempty label IDs to 512 bytes. The durable projection additionally enforces a 1,024-byte sender name and 320-byte sender address. Optional missing fields use existing conservative defaults. Unknown labels do not participate in persisted classification. Stricter byte limits can reject unusually large inputs previously accepted by character count.
+
+An empty page with a successor continues discovery. No successor means exhausted for this traversal. A remaining cursor at the selected limit means capped. Discovery preserves duplicate observations. The session repository uses its own ID and cursor sets. The primitive detects immediate cursor repetition. A 400 on a cursored request is classified invalid_cursor only with explicit invalidPageToken or invalid at pageToken evidence. Unknown errors never authorize implicit reset. No resultSizeEstimate requested or used.
+
+### Retry ownership
+
+The session sample keeps four metadata workers, 100 unique IDs and up to three total attempts per operation. Timeout is 15 seconds per attempt including body streaming. Network failures and timeouts now qualify for bounded retry alongside 429 and 5xx. A 403 is eligible only when every supplied error reason is rateLimitExceeded or userRateLimitExceeded. Permission, daily quota, missing or ambiguous reasons stop. Honor Retry-After delta seconds or HTTP date over the 1s/2s exponential delay with up to 250ms jitter. A wait over 30 seconds stops automatic retry. Missing, malformed, oversized and unavailable individual records contribute to partial failure. Authorization loss ends the sample. The existing selected-only FULL reader owns its separate policy.
+
+The historical caller must use the single-attempt primitives directly. Reserve each attempt before executing, never wrap the session repository in a second retry loop. The isolated coordinator owns job-wide throttling, durable retry times, crash recovery, non-adjacent cursor cycles and settlement. Request counters count fetch calls. A durable reservation can outlive an interrupted dispatch and is not evidence of network activity.
+
+**Phase 4A scope.** Follow the [bounded job and recovery contract](HISTORICAL_SYNC.md#atomic-algorithm-and-recovery) for the first durable implementation. Page selection and durable pending rows advance together. Metadata settles separately in groups of up to four. This refines the page-level sketch below. History markers, replay, tombstones and mailbox reconciliation are later work. The existing session path remains unchanged.
 
 Phase 2 implements bounded list/get metadata retrieval with session memory. Full discovery, durable checkpoints, history replay and reconciliation below remain planned. This design prioritizes complete indexing and minimized retrieval depth. **Adaptive fetching decides depth and order, never whether a discovered message gets indexed.**
 

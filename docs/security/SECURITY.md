@@ -1,5 +1,17 @@
 # Security design and current limits
 
+## Phase 4D stale operations
+
+A delayed broadcast is not a permission check. Tests suppress delivery during replacement, hold a writer and read from another tab. Subsequent reads, summaries and late settlement must fail by transactional checks. A previously returned JavaScript value can remain visible until its consumer clears it. Suspension can delay notifications and Web Lock release. Phase 4E must lock UI state on invalidation and revalidate on resume. Neither local partitioning nor timers defend against malicious same-origin code or deliberate clock manipulation.
+
+## Phase 4C.3 historical boundary
+
+Import sessions are separate from the workspace. Profile and continuity verification precede writer access. Session rotation aborts active requests. Revalidate grant, epoch, generation, retention and run at writes even if invalidation messages are missed. Reject obsolete responses. Progress contains aggregate numbers, states and timing only. Never forward request URLs, provider errors, cursors, message fields or permits to progress observers. A same-origin attacker or browser profile user can access local storage. Cross-tab locks coordinate activity and cannot establish mailbox ownership.
+
+## Phase 4C.2 GET boundary
+
+The session adapter captures the authorization version when constructed. It checks connected status, version, token clock and caller signal before dispatch, after response and decoding, before retry and before returning data. A stale 401 cannot invalidate a later grant. Only fixed Gmail paths and allowlisted IDs reach GET. Redirects are rejected, cookies omitted, referrers suppressed and caching disabled. Never log request URLs, authorization headers, IDs, cursors or provider errors. [Response bounds and retry policy](../architecture/SYNC_DESIGN.md#phase-4c2-request-contract) cover list and metadata. Identity shares the bounded JSON reader with its original 4 KiB limit. The FULL reader remains separate.
+
 ## Release audit — 2026-12-14
 
 The [release review](../quality/PHASE_3B_FINALIZATION_REPORT.md) covers the allowlists, adversarial Chromium checks and lint-only advisories. Only the generated document enters srcdoc. Keep scripts and same-origin access disabled. The frame can open unsandboxed external tabs through validated links. Treat every destination as untrusted even with opener and referrer isolation. No production diagnostic callback is supplied.

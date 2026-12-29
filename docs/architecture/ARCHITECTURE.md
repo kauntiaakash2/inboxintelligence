@@ -1,5 +1,27 @@
 # Architecture
 
+**Phase 4C.2.** The active session repository now composes [single-attempt discovery and metadata operations](SYNC_DESIGN.md#phase-4c2-request-contract). The [isolated foreground coordinator](HISTORICAL_SYNC.md#phase-4c3-isolated-foreground-coordinator) reuses these without inheriting session retries. Only pure label and validation helpers are shared with storage. No production database opening or profile bridge activation.
+
+**Phase 4B storage boundary.** The [isolated native repository](HISTORICAL_SYNC.md#phase-4b-implemented-subset) is exercised with synthetic test data only. Its injected session resolver is a test seam. The [4C.1 identity bridge](HISTORICAL_SYNC.md#phase-4c1-isolated-gmail-identity-bridge) now supplies a separate verified session resolver. The cache UI and connection to useMailbox remain future work.
+
+## Phase 4A approved design
+
+[ADR 0012](ADR/0012-account-scoped-metadata.md) and the [historical import contract](HISTORICAL_SYNC.md) specify the next local boundary. Existing mailbox state remains in memory. The isolated coordinator accepts a verified session, schedules bounded requests outside storage transactions and publishes only authorized committed projections. The reader and preferences remain separate.
+
+```mermaid
+flowchart LR
+  GIS[Active read-only grant] --> V[Profile and continuity verifier]
+  V --> H[Private session handle]
+  H --> C[Foreground coordinator]
+  C --> G[List and METADATA]
+  G --> N[Normalize and project]
+  N --> D[(Atomic control and entries)]
+  H --> R[Authorized restore]
+  D --> R
+  R --> I[Classify and search inbox]
+  I -->|Explicit selection| F[Memory-only FULL reader]
+```
+
 The selected-message FULL reader has an optional development diagnostic path: fixed repository status/size buckets and MIME parser counters flow to a memory-only disclosure. It starts off and clears with reader/authorization state; the production UI omits it. See [reader design](GMAIL_READER_DESIGN.md) and [finalization review](../quality/PHASE_3B_FINALIZATION_REPORT.md).
 
 ## Implemented browser boundary

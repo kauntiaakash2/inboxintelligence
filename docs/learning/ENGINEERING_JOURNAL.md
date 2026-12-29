@@ -1,5 +1,39 @@
 # Engineering journal
 
+## Phase 4D — two clocks and one ledger
+
+A rate-limit response may arrive before the browser publishes progress. Changing wall time in the observer exposed an early retry. Elapsed time protects the remaining wait inside the same run. Only wall time can be compared across reloads, with weaker guarantees. The coordinator pauses if it cannot establish eligibility within the automatic wait bound.
+
+To test the commit boundary, register the synthetic completion listener before the adapter attaches its own. A later listener allowed the coordinator to continue first. Closing after commit and reopening the database demonstrated why progress callbacks cannot be the ledger. Compare reservations against intercepted requests and inspect every synthetic key, including terminal outcomes.
+
+## Phase 4C.3 — what survives a tab closing?
+
+A durable reservation records permission to attempt a request. A tab can close before fetch or after Google responds. Keeping the ID pending until settlement makes replay possible without promising exactly-once network delivery. A second tab must wait for the browser lock manager to release ownership. A Web Lock alone cannot prevent an older grant from overwriting a replacement, so every write also checks generation and run identity.
+
+A synthetic 429 showed why a browser test matters. Cross-origin Retry-After was invisible until the fixture exposed it. Unit Response objects alone cannot demonstrate this behavior. Injecting a synchronous failure in a batch of IndexedDB adds also revealed that earlier promise rejections could escape Promise.all. Wrapping each add in an async mapper keeps synchronous throws and asynchronous aborts observable together.
+
+## Phase 4C.2 — who retries a failed GET?
+
+Three attempts inside a transport combined with three coordinator attempts could issue nine requests for one message. Keep the primitive single-attempt and put the retry decision in exactly one caller. A reservation records intent before dispatch. A fetch counter records an invocation. Neither proves that Google completed the request.
+
+A repeated-token fixture previously reused one Response. Its consumed body could fail JSON parsing before the token comparison. Returning fresh Response objects and asserting repeated_cursor makes the test specific. The Chromium test holds the first four metadata requests until all four arrive and measures peak concurrency independently of elapsed time.
+
+## Phase 4C.1 — a successful response can already be obsolete
+
+A delayed HTTP 401 from mailbox A must not disconnect B. Check the initiating grant version before interpreting status. A valid challenge can also outlive its cache generation. Recheck durable controls after the network round trip. One subtle case arises when an empty cache gains its first row in another tab. A permit issued without a challenge must lose access at that point.
+
+The first browser run failed while mocked fetch passed. Calling fetch as a class property supplied the class instance as receiver. Invoking the extracted function directly fixed native Chromium dispatch. Keep browser evidence alongside injected transport tests.
+
+## Phase 4B — testing the commit boundary
+
+A successful IndexedDB put can still roll back. The browser test aborts after the root write succeeds and verifies the previous mailbox remains intact. A second test interrupts the tab after its third reservation. The next writer records an uncertain outcome and requires an explicit retry. Recovery also needs a way to rediscover pending IDs after reload. The writer now supplies up to four from the validated snapshot.
+
+Web Lock release may lag tab closure. Wait for the browser lock manager to report release before asserting takeover. Application authorization loss maps to locked even when IDB reports an abort. Vitest exercises the repository through a narrow transaction double. Chromium checks actual persistence, completion, rollback and lock semantics. Neither establishes live Gmail account continuity.
+
+## Phase 4A — why a cursor alone loses work
+
+Imagine a browser closes after saving the second page token but before downloading the first page. Restarting at page two silently loses messages. The [proposed contract](../architecture/HISTORICAL_SYNC.md) commits selected IDs and the next cursor together, then replaces pending rows in small groups. This adds writes but bounds replay and avoids waiting on Gmail inside an IndexedDB transaction. Retrying a GET is safe only when its result still belongs to the current account and job. Interview exercise — explain why an abort signal saves network work while a generation check prevents a delayed response from recreating deleted data. Prove each property by delaying a synthetic response across a purge and reopening the database. No importer was built here.
+
 ## 2026-12-14 — release review
 
 The owner reported 22/22 passing checks on the original Coursera message across Formatted, Readable and Original. This clears the single-message functional gate. Earlier failures are historical. No general Gmail parity or accessibility certification follows from this result. The review uncovered an additive mixed-section case outside that evidence. A failing component test showed the missing deadline in the default view. Choosing combined text fixed it without altering the decoded source. The dependency review traced the initial 14 findings to five advisories and separated Windows tooling from browser exposure.
