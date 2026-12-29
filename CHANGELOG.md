@@ -4,6 +4,15 @@ The format follows Keep a Changelog conventions; versions follow semantic versio
 
 ## [Unreleased]
 
+### Security
+
+- Updated direct dependencies within their current major versions, plus transitive packages, to clear published advisories. This includes a denial-of-service flaw in parse5, which parses email HTML.
+
+### Fixed
+
+- Privacy notice, in-app text and docs now describe the optional local mailbox storage added in Phase 4E.1.
+- The narrow-screen structural-diagnostics browser test waits for its scroll to paint before clicking.
+
 ### Added
 
 - Phase 3A optional profile/goals/category onboarding, returning-user summary and settings edit/restart/reset controls.

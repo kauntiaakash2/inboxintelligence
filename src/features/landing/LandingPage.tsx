@@ -95,7 +95,7 @@ const faqs = [
   ],
   [
     'Where does my data go?',
-    'Authorized requests go directly from your browser to Google. Access tokens, loaded message content and diagnostics stay in page memory. Your browser saves display and setup preferences. Disconnect clears live mail and asks Google to revoke access.',
+    'Authorized requests go directly from your browser to Google. Access tokens, loaded message content and diagnostics stay in page memory. Your browser saves display and setup preferences. Local mailbox storage is off unless you turn it on in Settings. Disconnect clears live mail, locks any local storage and asks Google to revoke access.',
   ],
   [
     'Which accounts are supported?',
@@ -107,7 +107,7 @@ const faqs = [
   ],
   [
     'Does this organize my entire mailbox automatically?',
-    'No. Live mode loads up to the newest 100 selected messages, excluding Spam and Trash, and displays partial coverage and failures. Classification uses deterministic rules and can be wrong. Historical sync, durable caching, user corrections and adaptive processing remain planned.',
+    'No. Live mode loads up to the newest 100 selected messages, excluding Spam and Trash, and displays partial coverage and failures. Classification uses deterministic rules and can be wrong. Historical sync, a cached inbox, user corrections and adaptive processing remain planned.',
   ],
   [
     'Do I need to complete personalized setup?',

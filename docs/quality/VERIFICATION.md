@@ -1,5 +1,15 @@
 # Verification record
 
+## 2026-12-29 — Phase 4E.1 follow-up
+
+Based on merged `main` at a0c3e70, Node 24.24.0. Synthetic data only. No real Gmail access.
+
+- Before changes, `npm audit` reported 12 advisories: 1 critical (Vite development server), 1 high (parse5) and 10 moderate. After updates both `npm audit` and `npm audit --omit=dev` report 0. A clean npm 11 `npm ci` passed.
+- typecheck, lint and build exit 0. Coverage run: 436/436 tests in 20 files. Statements 84.84%, branches 84.81%, functions 83.82%, lines 86.37%.
+- Development Chromium: 99/99, run as three shards. Production preview: 58/58. After the final test-only edit, the 10 preview readability cases were rerun and passed.
+- The narrow-screen structural-diagnostics test failed 12/12 before the fix, and also on 0e7b1e6. Related 320px and 390px cases failed 4 of 20 runs across all widths on unmodified a0c3e70. Playwright clicked in the same frame as its scroll and hit the email frame's previous position. A separate click after the scroll worked, so application code was unchanged. The affected cases then passed 60/60 repeated runs.
+- Limits: the installed Chromium build (1243) is older than the one pinned by Playwright 1.64.1 (1248). Owner review of the 4E.1 controls and real-account checks remain open.
+
 ## Phase 4D — recovery hardening
 
 Branch feat/historical-sync on Node 24.13.0 and npm 11.6.2. Approved 18-path 4C.3 snapshot committed locally as `d6a4008a5127988eca484beb4c30864f86e8ffd0` after staged inventory comparison, whitespace validation and npm ls --package-lock-only --all. Clean tree confirmed before 4D. No dependency, schema, scope or workspace activation changes. No dependency audit rerun or remote CI. All Gmail fixtures synthetic.

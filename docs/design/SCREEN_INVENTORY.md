@@ -1,6 +1,8 @@
 # Screen inventory
 
-**Phase 4A — planned only.** Inbox would show compact sync status, cached freshness and searchable loaded coverage. Settings would contain import controls, consent, estimated space, current and all-mail deletion. Locked users could clear all without seeing accounts. No new screen, route or reader control in 4A.
+**Phase 4E.1.** Settings includes Local mailbox storage: consent dialog, import limit, unlock, renew, lock, clear current, disconnect and delete, clear all, disconnect only and revoke. Inbox does not show cached messages or import progress yet.
+
+**Phase 4A — original proposal.** Inbox would show compact sync status, cached freshness and searchable loaded coverage. Settings would contain import controls, consent, estimated space, current and all-mail deletion. Locked users could clear all without seeing accounts. No new screen, route or reader control in 4A.
 
 **2026-12-14** — The landing preview lets visitors select synthetic messages and inspect their classifications. The reader groups sender and date above a compact toolbar. Formatted email adapts to the root color scheme. No new route or saved theme setting was added.
 
@@ -19,7 +21,8 @@
 | Google connection/consent                  | Implemented | Connect/Authorize/Cancel/Disconnect implemented; fake SDK/browser verification, real consent pending             |
 | First historical import / partial progress | Planned     | No network synchronization or durable checkpoints                                                                |
 | Correction and learning                    | Planned     | Domain type/event name only; no correction UI                                                                    |
-| Export/delete account data                 | Planned     | No real cache exists yet                                                                                         |
+| Delete local mailbox data                  | Implemented | Settings controls with synthetic browser checks; owner review pending                                            |
+| Export account data                        | Planned     | No export control exists                                                                                         |
 | Dark mode                                  | Planned     | Light theme only                                                                                                 |
 | Multi-user identity and billing            | Planned     | Feasibility phase only                                                                                           |
 

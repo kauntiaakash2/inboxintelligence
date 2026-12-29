@@ -18,13 +18,28 @@ Demo sender identities are synthetic. Live Gmail contains personal data. Search 
 
 After explicit consent, browser requests go directly to approved Google endpoints using the user's access token; Google sees API requests, account authorization and requested message IDs. Inbox synchronization retrieves IDs, labels, sender/subject/date headers and internalDate. Opening a live message separately retrieves FULL payload for bounded formatted and text reading and available recipient/attachment metadata. It never requests snippets or a separate attachment download. FULL can already carry inline file bytes; discarded file data may therefore be transferred. Metadata is still sensitive. Bodies/attachments are not required by default. Scope and coverage must be explained before import. No Gmail password or browser client secret is ever required.
 
-## Local storage and control (planned)
+## Optional local mailbox storage
 
-Today, Gmail data stays in the page session. Disconnect returns to mock and attempts Google revocation. Reload drops the session without revoking Google consent. No mailbox cache or export control exists.
+By default, Gmail data stays in the page session. Nothing about your mailbox is saved unless you choose **Settings > Review local storage > Allow local storage**. Leave it off on shared or managed devices.
 
-The isolated identity adapter has only been exercised with synthetic accounts. The live workspace does not call it. The Phase 4 proposal would offer optional storage on a private device. Leave it off on shared or managed profiles. With permission, the app would check the signed-in Gmail address and up to three previous message references before restoring indexed data. An enrolled empty cache would need a new verification once indexed data appears. A changed address or missing reference can prevent restoration. The device would retain a guessable account digest, selected message IDs, sender names and addresses, subjects, dates, limited labels, freshness and private import state including pagination tokens. Subjects can reveal sensitive information. No snippets, recipients, bodies, attachments, OAuth credentials, diagnostic records or inferred profiles would be saved.
+**What is saved today.** Turning storage on saves a consent record in this browser: a digest derived from your Gmail address, consent and expiry dates, your import limit and empty import progress. The digest is not reversible by design, but someone who guesses your address can confirm it. This version does not import messages into storage. Your inbox still uses the live sample.
 
-The proposed access window ends 30 days after enabling storage or explicitly renewing before expiry. Expired data would be removed when the app next runs. Closing the tab, losing access or revoking consent at Google may leave locked data on the device. Disconnect would lock retained mail and disclose what remains. Disconnect and delete would additionally attempt local deletion. Failed deletion may leave records on this device. Google revocation can fail independently. Settings would offer current-mailbox deletion and confirmed all-mailbox deletion even when locked. Clearing local mail would leave preferences and Google mail alone. Deletion and revocation outcomes must be reported separately. Browser backups, shared profiles and same-origin scripts can expose stored data. Local deletion cannot guarantee physical erasure.
+**What your consent covers.** A later version can use the same consent to save message IDs, sender names and addresses, subjects, dates, supported labels, and import progress including pagination tokens. Subjects can reveal sensitive information. Snippets, recipients, bodies, attachments, OAuth credentials, diagnostic records and inferred profiles are not part of this storage.
+
+**Verification.** Turning storage on, or unlocking it later, asks Google for the signed-in address. If indexed messages exist, the app also checks up to three of them. A changed address or missing message can prevent access.
+
+**Retention.** Access ends 30 days after you turn storage on or renew it. Renewal is always manual. Expired data is removed when the app next runs, not while it is closed.
+
+**Locking and deletion.** These actions are separate, and each reports its own result:
+
+- **Disconnect only** and **Lock cache** keep stored data on the device, locked until you verify the mailbox again.
+- **Clear current cache** deletes the current mailbox's stored data. **Disconnect and delete** also disconnects, even if deletion fails.
+- **Clear all mailbox data** deletes stored data for every mailbox in this browser. It works when you are disconnected.
+- **Revoke Google access** asks Google to withdraw permission. It does not delete local data. The Disconnect button in the source menu also requests revocation and locks local storage.
+
+Deletion does not change Gmail or your saved preferences. If deletion fails, records may remain and the app says so. Browser backups, shared profiles and same-origin scripts can expose stored data. Local deletion cannot guarantee physical erasure. There is no export control.
+
+This storage has been tested with synthetic accounts only.
 
 ## External transfer policy
 
@@ -36,11 +51,11 @@ Hosted account records, refresh-token custody, tenant isolation, deletion/export
 
 ## Phase 2 source and retention controls
 
-Live charts cover only successfully loaded records among the newest up to 100 selected IDs, excluding Spam/Trash. They do not claim complete mailbox coverage or independently measured accuracy/savings. Token and real message state remain in application memory; the application never writes these to localStorage/sessionStorage/IndexedDB. A session/source key masks obsolete records immediately, state subscriptions discard them, and request cancellation prevents late reappearance. JavaScript garbage collection is not secure erasure. External revocation is detected on the next request/expiry, and unconfirmed disconnect revocation is explained. GIS itself and Google account pages may use their own cookies; the application does not store its access tokens there. Automated browser artifacts contain synthetic fixtures only. A manual live test requires explicit owner approval and count-only records without message text/tokens.
+Live charts cover only successfully loaded records among the newest up to 100 selected IDs, excluding Spam/Trash. They do not claim complete mailbox coverage or independently measured accuracy/savings. Token and live-sample message state remain in application memory; the application never writes these to localStorage/sessionStorage/IndexedDB. Optional mailbox storage is [described above](#optional-local-mailbox-storage). A session/source key masks obsolete records immediately, state subscriptions discard them, and request cancellation prevents late reappearance. JavaScript garbage collection is not secure erasure. External revocation is detected on the next request/expiry, and unconfirmed disconnect revocation is explained. GIS itself and Google account pages may use their own cookies; the application does not store its access tokens there. Automated browser artifacts contain synthetic fixtures only. A manual live test requires explicit owner approval and count-only records without message text/tokens.
 
 ## Phase 3A: declared preferences are the only persisted application data
 
-This supersedes the earlier blanket statement of no browser-storage writes: **mail, tokens and diagnostics remain session-only**. The app now stores one origin-local preference record, only after explicit save or skip. It contains schemaVersion, completed/skipped status, profile (optional enum), goals (enum array) and enabledCategories (existing-category array). Role and goals are user-declared, potentially personal choices; they are not anonymous by definition, inferred from email, or sent to Google/telemetry. No name, account, sender, subject, Gmail ID, body or token is accepted by this schema.
+This supersedes the earlier blanket statement of no browser-storage writes: **mail, tokens and diagnostics remain session-only** unless you turn on [optional mailbox storage](#optional-local-mailbox-storage), which never includes tokens or diagnostics. The app now stores one origin-local preference record, only after explicit save or skip. It contains schemaVersion, completed/skipped status, profile (optional enum), goals (enum array) and enabledCategories (existing-category array). Role and goals are user-declared, potentially personal choices; they are not anonymous by definition, inferred from email, or sent to Google/telemetry. No name, account, sender, subject, Gmail ID, body or token is accepted by this schema.
 
 Setup is optional because mailbox access and exploration do not require profiling. Blank role/goals, Prefer not to say, skipped setup and all categories off remain supported. Goals take precedence over role defaults. Personalization affects display ordering only; indexing, discovery coverage, classifier evidence/scores, Gmail scopes, labels and retrieval do not change.
 

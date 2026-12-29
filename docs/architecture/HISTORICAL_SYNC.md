@@ -4,7 +4,11 @@
 
 The isolated writer still uses the v1 stores and authorization fences. The [fault matrix](../quality/TEST_STRATEGY.md#phase-4d-fault-matrix) exercises transaction completion independently of progress delivery. A committed row survives loss of the observer. Reopen with fresh profile and continuity evidence, reconcile the ledger under the lock, then resume. A reservation can outlive its dispatch. Preserve the deadline even on a budget stop. A header value over 32,768 UTF-8 bytes now maps to tooLarge, as does a sender name over 1,024 bytes. Neither is eligible for automatic replay.
 
-### Phase 4E plan only
+### Phase 4E status
+
+4E.1 is implemented: consent, import limit, renewal, locking, deletion and independent revocation in Settings. `GmailCacheBridge.workspace` gives the app one admission covering status, reads and lifecycle controls, so `connect` and `importSession` no longer compete there. The workspace does not call `read` or `run` yet. Restoration (4E.2), import controls (4E.3), reader compatibility (4E.4) and integrated acceptance (4E.5) remain open. The steps below are the original plan for all of 4E.
+
+### Phase 4E original plan
 
 1. In src/features/settings/GmailConnection.tsx and src/app/App.tsx keep session-only as default. Separately confirm device storage, 30-day expiry, field disclosure, 1–5,000 unique limit (default 100), exclusions and replacement. Retain the current bounded session path on unavailable storage. Do not fall back to unverified cached content.
 2. Extend src/repositories/gmailCacheBridge.ts with narrowly scoped authorized batch reads and explicit lifecycle controls on a single admission. Calling connect and importSession on one bridge today aborts its predecessor. Keep permits private. Expose fixed invalidation signals and separate confirmed deletion receipts. Add renewal before expiry and confirmed clear-all even while locked.

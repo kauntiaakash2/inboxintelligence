@@ -1,5 +1,11 @@
 # Engineering journal
 
+## 2026-12-29 — a lost click is not always a broken control
+
+A checkbox test failed every time, yet the checkbox worked by hand. Longer waits did not help, which ruled out slow loading. Logging pointer events showed that the click never reached the page. The test scrolled and clicked within one frame, so the browser sent the click to the sandboxed email frame's old position. Waiting for the scroll to paint fixed the cause. A fixed sleep or a retry would have hidden it.
+
+The privacy notice had also fallen behind the shipped storage controls. Update user-facing disclosures in the same change as the behavior they describe.
+
 ## Phase 4D — two clocks and one ledger
 
 A rate-limit response may arrive before the browser publishes progress. Changing wall time in the observer exposed an early retry. Elapsed time protects the remaining wait inside the same run. Only wall time can be compared across reloads, with weaker guarantees. The coordinator pauses if it cannot establish eligibility within the automatic wait bound.
