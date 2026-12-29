@@ -1,5 +1,15 @@
 # Engineering journal
 
+## 2026-12-29 — hidden is not closed
+
+The reader looked closed after a view change because its message was not on screen. The selection was still in state. When the message returned, so did the reader, along with a new content request nobody had asked for. Hiding a view and ending an activity are different, and a network request needs the second.
+
+The fix drops the selection when its message is no longer shown. Clearing it at every exit would also work, but each new exit would have to remember to do so. The trade-off is that returning to Inbox no longer restores the last open Gmail message. The first version also removed that from the demo, where nothing is requested, and an existing Back-button test caught it.
+
+Stability had the opposite test: rows changed underneath an open message and nothing should happen. Marking the existing frame element and checking the mark afterwards proves it was not rebuilt. Checking the text alone would not.
+
+Interview framing: name the event that authorizes a request, then look for every state change that could trigger it without that event.
+
 ## 2026-12-29 — count what was saved, not what was requested
 
 An import has three possible progress numbers: requests sent, replies received and rows saved. Only saved rows survive a crash, so the page shows messages after their transaction completes. A faster-looking counter would sometimes move backwards after a reload.

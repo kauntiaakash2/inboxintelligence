@@ -10,6 +10,8 @@ The format follows Keep a Changelog conventions; versions follow semantic versio
 
 ### Fixed
 
+- A message closed by changing view or locking storage no longer reopens and downloads again by itself.
+- If an import or unlock finds that another tab replaced or removed the cache, the open message, search and live mail are cleared.
 - Cancelling an import no longer locks the tab that cancelled it.
 - Renewing storage no longer changes the recorded last import activity.
 - Landing page privacy text describes optional storage and imports.
