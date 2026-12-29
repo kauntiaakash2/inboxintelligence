@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { categories, type ClassifiedMessage } from '../../domain/models'
 import { formatDate } from './formatDate'
+const pageSize = 200
 export function MessageList({
   items,
   compact = false,
@@ -14,10 +16,13 @@ export function MessageList({
   selectedId?: string
   onSelect: (message: ClassifiedMessage) => void
 }) {
+  // Rendering thousands of rows at once blocks input. Search covers all items.
+  const [shown, setShown] = useState(pageSize)
+  const remaining = items.length - shown
   if (workspace)
     return (
       <div className="message-list mail-list" aria-label="Loaded messages">
-        {items.map((message) => (
+        {items.slice(0, shown).map((message) => (
           <button
             key={message.id}
             className={`message-row mail-row ${message.unread ? 'unread' : ''} ${selectedId === message.id ? 'is-selected' : ''}`}
@@ -43,6 +48,14 @@ export function MessageList({
             <span className="mail-date">{formatDate(message.receivedAt)}</span>
           </button>
         ))}
+        {remaining > 0 && (
+          <button
+            className="button show-more"
+            onClick={() => setShown(shown + pageSize)}
+          >
+            Show {Math.min(pageSize, remaining)} more
+          </button>
+        )}
       </div>
     )
   return (

@@ -9,6 +9,7 @@ export default defineConfig({
     '**/onboarding.spec.ts',
     '**/gmail.spec.ts',
     '**/cache.spec.ts',
+    '**/restore.spec.ts',
     '**/workspace.spec.ts',
     '**/simplification.spec.ts',
     '**/reader.spec.ts',

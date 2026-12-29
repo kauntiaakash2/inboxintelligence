@@ -6,6 +6,7 @@ import {
   useRef,
   useState,
 } from 'react'
+import { flushSync } from 'react-dom'
 import type { GmailAuthorization } from '../services/gmailAuthorization'
 import { IdentityError } from '../services/gmailIdentity'
 import {
@@ -14,6 +15,7 @@ import {
 } from '../repositories/gmailCacheBridge'
 import { CacheError } from '../repositories/mailCache/contracts'
 import { databaseName } from '../repositories/mailCache/database'
+import { restoreInbox, type Restored } from '../services/restoreInbox'
 
 type Admission = Awaited<ReturnType<GmailCacheBridge['workspace']>>
 type Status = Awaited<ReturnType<Admission['status']>>
@@ -37,10 +39,9 @@ function explain(error: unknown) {
     return error.code === 'missing' || error.code === 'mismatch'
       ? 'Mailbox continuity could not be verified. Cache locked.'
       : 'Account verification failed. Cache locked.'
-  if (
-    error instanceof CacheError &&
-    ['stale', 'locked', 'invalid'].includes(error.code)
-  )
+  if (error instanceof CacheError && error.code === 'invalid')
+    return 'Saved data failed validation. Cache locked. Clear all mailbox data to remove it.'
+  if (error instanceof CacheError && ['stale', 'locked'].includes(error.code))
     return 'Cache access denied. Verify this mailbox again.'
   return 'Browser storage unavailable. Cache access is locked.'
 }
@@ -60,6 +61,10 @@ export function useMailboxCache(
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const [checking, setChecking] = useState(false)
+  const [restored, setRestored] = useState<
+    (Restored & { version: number }) | null
+  >(null)
+  const [suspended, setSuspended] = useState(false)
   const reset = useCallback(
     (message: string) => {
       operation.current?.abort()
@@ -69,6 +74,8 @@ export function useMailboxCache(
       setBusy(false)
       setChecking(false)
       setStatus(null)
+      setRestored(null)
+      setSuspended(false)
       setNotice(message)
     },
     [bridge],
@@ -120,6 +127,7 @@ export function useMailboxCache(
           schedule(info.expiresAt)
           setStatus((old) => (old?.expiresAt === info.expiresAt ? old : info))
           setChecking(false)
+          setSuspended(false)
         }
       } catch {
         if (disposed || seq !== sequence || active.current !== view) return
@@ -155,6 +163,13 @@ export function useMailboxCache(
   }, [auth, status, busy, reset])
 
   useEffect(() => {
+    // A page kept for Back/Forward must not reappear with unverified rows.
+    const leave = () => flushSync(() => setSuspended(true))
+    window.addEventListener('pagehide', leave)
+    return () => window.removeEventListener('pagehide', leave)
+  }, [])
+
+  useEffect(() => {
     // Never create storage during an ordinary session-only visit.
     let live = true
     async function cleanup() {
@@ -172,6 +187,18 @@ export function useMailboxCache(
       live = false
     }
   }, [])
+
+  async function restore(view: Admission, signal: AbortSignal) {
+    const version = auth.getSnapshot().version
+    const current = () => active.current === view && !signal.aborted
+    try {
+      await restoreInbox(view, signal, (value) => {
+        if (current()) setRestored({ ...value, version })
+      })
+    } catch (error) {
+      if (current()) reset(explain(error))
+    }
+  }
 
   async function perform(action: Action, limit = 100) {
     if (action === 'lock') {
@@ -222,6 +249,7 @@ export function useMailboxCache(
         const info = await active.current?.renew()
         if (current() && info) {
           setStatus(info)
+          setSuspended(false)
           setNotice('Retention renewed for 30 days.')
         }
         return
@@ -234,6 +262,8 @@ export function useMailboxCache(
       }
       active.current = view
       setStatus(info)
+      setSuspended(false)
+      if (action === 'restore') void restore(view, op.signal)
     } catch (error) {
       if (current()) {
         if (active.current) clear.current()
@@ -245,6 +275,10 @@ export function useMailboxCache(
   }
   return {
     status: checking ? null : status,
+    restored:
+      restored && !suspended && restored.version === auth.getSnapshot().version
+        ? restored
+        : null,
     notice,
     busy: busy || checking,
     perform,

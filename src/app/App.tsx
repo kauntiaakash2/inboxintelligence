@@ -1,9 +1,11 @@
 import { MailCacheSettings } from '../features/settings/MailCacheSettings'
 import { useMailboxCache } from '../hooks/useMailboxCache'
+import { mergeMessages } from '../features/inbox/mergeMessages'
+import { describeRestored } from '../services/restoreInbox'
 import { flushSync } from 'react-dom'
 import { useMessageReader } from '../hooks/useMessageReader'
 import { ReaderDiagnostics } from '../features/reader/ReaderBody'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   useDashboardNavigation,
   type DashboardView,
@@ -114,19 +116,32 @@ export function App({
       }),
   )
   const mailbox = useMailbox(emailRepository, authorization)
-  const { messages, status, isLive, refresh } = mailbox
+  const { isLive, refresh, clearLive } = mailbox
+  const clearPrivate = useRef(() => {})
+  const cache = useMailboxCache(authorization, () => clearPrivate.current())
+  const restored = isLive ? cache.restored : null
+  const messages = useMemo(
+    () =>
+      restored
+        ? mergeMessages(mailbox.messages, restored.messages)
+        : mailbox.messages,
+    [mailbox.messages, restored],
+  )
+  // Saved mail is usable while the live sample loads or after it fails.
+  const status = restored?.messages.length ? 'ready' : mailbox.status
   const refreshLabel =
-    status === 'loading'
+    mailbox.status === 'loading'
       ? isLive
         ? 'Loading Gmail…'
         : 'Loading demo…'
       : isLive
         ? 'Refresh Gmail'
         : 'Refresh demo'
-  const sourceLabel = isLive ? 'Live Gmail sample' : 'Mock data'
-  const rangeLabel = messages.length
-    ? `${messages.at(-1)!.receivedAt.slice(0, 10)} – ${messages[0]!.receivedAt.slice(0, 10)}`
-    : 'No messages loaded'
+  const sourceLabel = !isLive
+    ? 'Mock data'
+    : restored?.messages.length
+      ? 'Live sample + saved mail'
+      : 'Live Gmail sample'
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState<EmailCategory | 'All'>('All')
   const [priority, setPriority] = useState<Priority | 'All'>('All')
@@ -155,14 +170,16 @@ export function App({
     authorization,
   )
   const clearReader = reader.clear
-  const cache = useMailboxCache(authorization, () => {
-    mailbox.clearLive()
-    clearReader()
-    setSelection(null)
-    setQuery('')
-    setCategory('All')
-    setPriority('All')
-  })
+  useEffect(() => {
+    clearPrivate.current = () => {
+      clearLive()
+      clearReader()
+      setSelection(null)
+      setQuery('')
+      setCategory('All')
+      setPriority('All')
+    }
+  }, [clearLive, clearReader])
   useEffect(() => {
     const leave = () =>
       flushSync(() => {
@@ -187,6 +204,11 @@ export function App({
     else searchInput.current?.focus()
   }
   const stats = summarize(messages)
+  const trend = stats.days.slice(-31)
+  const rangeLabel = trend.length
+    ? `${trend[0]!.date} – ${trend.at(-1)!.date}`
+    : 'No messages loaded'
+  const busiest = Math.max(1, ...trend.map((day) => day.count))
   const displayCategories = orderCategories(
     stats.categories,
     personalization.preferences,
@@ -309,7 +331,7 @@ export function App({
               {isLive
                 ? 'Inbox sync reads metadata only, excluding Spam and Trash. Opening a message requests its full content. Remote images stay blocked until you allow them. Attachment downloads are not supported.'
                 : 'All messages, insights and processing metrics are synthetic. Gmail is not connected.'}{' '}
-              Mail and tokens stay in session memory.
+              Live mail and tokens stay in session memory.
             </p>
             <ReaderDiagnostics metrics={reader.metrics} />
             {isLive && mailbox.diagnostics && (
@@ -318,7 +340,7 @@ export function App({
                 durationMs={mailbox.durationMs}
               />
             )}
-            {status === 'ready' && (
+            {mailbox.status === 'ready' && (
               <p>
                 <strong>
                   {isLive
@@ -326,7 +348,9 @@ export function App({
                     : 'Demo processing complete'}
                 </strong>{' '}
                 · {metrics.indexed} indexed · {metrics.classified}{' '}
-                classifications · {stats.unknown} need a closer look
+                classifications ·{' '}
+                {mailbox.messages.filter((m) => m.classification.novel).length}{' '}
+                need a closer look
               </p>
             )}
           </Disclosure>
@@ -353,12 +377,12 @@ export function App({
                 className="button refresh"
                 aria-label={refreshLabel}
                 title={refreshLabel}
-                disabled={status === 'loading'}
+                disabled={mailbox.status === 'loading'}
                 onClick={refresh}
               >
                 <RefreshCw
                   size={16}
-                  className={status === 'loading' ? 'spinning' : ''}
+                  className={mailbox.status === 'loading' ? 'spinning' : ''}
                 />
                 <span className="refresh-label">{refreshLabel}</span>
               </button>
@@ -444,9 +468,12 @@ export function App({
                 ? 'Live sample cleared. Choose Refresh Gmail to reload.'
                 : mailbox.coverage
                   ? `${mailbox.coverage.loaded} of ${mailbox.coverage.discovered} selected messages loaded; ${mailbox.coverage.failed} failed. ${mailbox.coverage.hasMore ? 'More messages exist outside this sample.' : 'End of this listing reached.'} Spam and Trash excluded; this is not a full-mailbox sync.`
-                  : mailbox.progress
-                    ? `Loading ${mailbox.progress.phase}: ${mailbox.progress.completed} of ${mailbox.progress.total}. Partial coverage only.`
-                    : 'Preparing the newest-message sample.'}
+                  : mailbox.status === 'error'
+                    ? 'Live sample unavailable. Choose Refresh Gmail to retry.'
+                    : mailbox.progress
+                      ? `Loading ${mailbox.progress.phase}: ${mailbox.progress.completed} of ${mailbox.progress.total}. Partial coverage only.`
+                      : 'Preparing the newest-message sample.'}
+              {restored && ` ${describeRestored(restored)}`}
             </p>
           )}
           {view === 'Settings' && (
@@ -491,7 +518,12 @@ export function App({
                         {stats.unread} unread
                       </span>
                       <span>
-                        {isLive ? 'Gmail sample' : 'Synthetic mailbox'} ·{' '}
+                        {!isLive
+                          ? 'Synthetic mailbox'
+                          : restored?.messages.length
+                            ? 'Gmail sample + saved mail'
+                            : 'Gmail sample'}{' '}
+                        ·{' '}
                         {focusActive
                           ? 'your focus within rule-priority bands'
                           : 'newest first'}
@@ -585,7 +617,7 @@ export function App({
                       <div>
                         <h2>Top senders</h2>
                         <p>
-                          {isLive ? 'Sample' : 'Synthetic'} message counts; tied
+                          {isLive ? 'Loaded' : 'Synthetic'} message counts; tied
                           counts sort by name.
                         </p>
                       </div>
@@ -615,23 +647,27 @@ export function App({
                     <div
                       className="trend-chart"
                       role="img"
-                      aria-label={stats.days
+                      aria-label={trend
                         .map((day) => `${day.date}: ${day.count} messages`)
                         .join('; ')}
                     >
-                      {stats.days.map((day) => (
+                      {trend.map((day) => (
                         <div
                           key={day.date}
                           title={`${day.date}: ${day.count} messages`}
                         >
-                          <span style={{ height: `${day.count * 25}%` }} />
+                          <span
+                            style={{
+                              height: `${(day.count / busiest) * 100}%`,
+                            }}
+                          />
                           <small>{day.date.slice(-2)}</small>
                         </div>
                       ))}
                     </div>
                     <p className="chart-caption">
                       {isLive
-                        ? 'Counts describe only the loaded sample, not total daily mailbox volume.'
+                        ? 'Up to 31 most recent days with loaded messages. Counts are not total daily mailbox volume.'
                         : 'This fixture has four messages per day. It demonstrates aggregation, not a real behavioral trend.'}
                     </p>
                   </section>
@@ -641,7 +677,7 @@ export function App({
                         <h2>Attention & efficiency</h2>
                         <p>
                           {isLive
-                            ? 'Rule priorities and actual metadata-only classifications in this sample.'
+                            ? 'Rule priorities for loaded messages. Retrieval counts cover the live sample only.'
                             : 'Deterministic priority rules and simulated retrieval.'}
                         </p>
                       </div>
@@ -713,7 +749,10 @@ export function App({
                           {isLive
                             ? 'loaded metadata records'
                             : 'generated messages'}
-                          . Session memory only.
+                          .{' '}
+                          {restored?.messages.length
+                            ? 'Includes saved mail from this browser.'
+                            : 'Session memory only.'}
                         </p>
                       </div>
                       <span className="connected-label">

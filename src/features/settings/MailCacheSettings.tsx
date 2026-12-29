@@ -15,7 +15,7 @@ export function MailCacheSettings({
   authorization: GmailAuthorization
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  const { status, notice, busy, perform } = cache
+  const { status, notice, busy, perform, restored } = cache
   const live = auth.status === 'connected'
   function remove(action: 'clear' | 'clear-all' | 'disconnect-delete') {
     const scope =
@@ -50,6 +50,13 @@ export function MailCacheSettings({
           <p>Session only. Any retained cache stays locked until verified.</p>
         )}
         {notice && <p>{notice}</p>}
+        {restored?.complete && restored.messages.length > 0 && (
+          <p className="restore-timing">
+            {restored.messages.length} saved messages restored. First batch{' '}
+            {Math.round(restored.firstBatchMs)} ms, all{' '}
+            {Math.round(restored.totalMs ?? 0)} ms.
+          </p>
+        )}
         {!live && <p>{auth.message}</p>}
       </div>
       <div className="cache-actions">
@@ -171,8 +178,8 @@ export function MailCacheSettings({
           </label>
           <p>
             1–5,000 messages. This sets a future foreground import limit. It
-            does not start an import or measure coverage. Your inbox still uses
-            the live sample.
+            does not start an import or measure coverage. Your inbox keeps using
+            the live sample until messages are saved.
           </p>
           <div className="cache-actions">
             <button

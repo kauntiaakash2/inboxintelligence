@@ -97,3 +97,25 @@ export function projectMetadata(message: EmailMessage): Metadata {
     fetchedAt: Date.now(),
   }
 }
+
+// Rebuild the domain record from the durable allowlist. Nothing derived, such
+// as the category or unread flag, is stored.
+export function hydrateMetadata(
+  row: { id: string } & Omit<Metadata, 'fetchedAt'>,
+): EmailMessage {
+  return validateMessages([
+    {
+      id: row.id,
+      sender: {
+        id: row.senderAddress.toLowerCase() || `unknown:${row.id}`,
+        name: row.senderName,
+        address: row.senderAddress,
+      },
+      subject: row.subject,
+      snippet: '',
+      receivedAt: new Date(row.internalMs).toISOString(),
+      labels: [...row.labels],
+      unread: row.labels.includes('UNREAD'),
+    },
+  ])[0]!
+}
