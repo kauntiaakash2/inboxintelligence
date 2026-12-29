@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { mockGoogle } from './fixtures/google'
 import { source } from './fixtures/workspaceControls'
@@ -9,6 +9,17 @@ import {
 } from '../src/tests/marketingFixture'
 const technical =
   'CSS tutorial\n\n.card { color: red; font-size: 14px; }\n.button { display: block; padding: 1px; }\nRead https://docs.example.test/reference\nमी\u200cروم 👩\u200d💻 ₹999'
+// A click dispatched in the same frame as its scroll can hit the sandboxed email
+// frame's previous position. Scroll first and let it paint before clicking.
+async function afterScroll(target: Locator) {
+  await target.scrollIntoViewIfNeeded()
+  await target.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+  )
+}
 async function fixture(page: Page) {
   const google = await mockGoogle(page)
   let fullRequests = 0
@@ -211,13 +222,16 @@ for (const width of [320, 390, 768, 1024, 1440])
       name: /Enable structural diagnostics/,
     })
     await expect(toggle).not.toBeChecked()
+    await afterScroll(toggle)
     await toggle.check()
     await expect(
       diagnostic.getByText('contaminated_plain', { exact: true }),
     ).toBeVisible()
-    await diagnostic
-      .getByRole('button', { name: 'Copy structural fields' })
-      .click()
+    const copy = diagnostic.getByRole('button', {
+      name: 'Copy structural fields',
+    })
+    await afterScroll(copy)
+    await copy.click()
     const copied = await page.evaluate(() => navigator.clipboard.readText())
     expect(JSON.parse(copied)).toMatchObject({
       outcome: 'parsed',
@@ -267,9 +281,11 @@ test('manual structural JSON remains available when clipboard copying is blocked
     return
   }
   await diagnostic.locator('summary').first().click()
-  await diagnostic
-    .getByRole('checkbox', { name: /Enable structural diagnostics/ })
-    .check()
+  const toggle = diagnostic.getByRole('checkbox', {
+    name: /Enable structural diagnostics/,
+  })
+  await afterScroll(toggle)
+  await toggle.check()
   const manual = diagnostic.getByRole('textbox', {
     name: 'Approved structural JSON for manual copy',
   })
@@ -283,9 +299,11 @@ test('manual structural JSON remains available when clipboard copying is blocked
   expect(payload).not.toMatch(
     /Build your next skill|click\.example\.test|token=/,
   )
-  await diagnostic
-    .getByRole('button', { name: 'Copy structural fields' })
-    .click()
+  const copy = diagnostic.getByRole('button', {
+    name: 'Copy structural fields',
+  })
+  await afterScroll(copy)
+  await copy.click()
   await expect(diagnostic.getByText(/Clipboard blocked/)).toBeVisible()
   await manual.focus()
   const selection = await manual.evaluate((element) => {
@@ -330,15 +348,19 @@ test('split pane exposes the same opt-in structural diagnostic', async ({
   }
   await expect(diagnostic).toHaveCount(1)
   await diagnostic.locator('summary').first().click()
-  await diagnostic
-    .getByRole('checkbox', { name: /Enable structural diagnostics/ })
-    .check()
+  const toggle = diagnostic.getByRole('checkbox', {
+    name: /Enable structural diagnostics/,
+  })
+  await afterScroll(toggle)
+  await toggle.check()
   await expect(
     diagnostic.getByText('contaminated_plain', { exact: true }),
   ).toBeVisible()
-  await diagnostic
-    .getByRole('button', { name: 'Copy structural fields' })
-    .click()
+  const copy = diagnostic.getByRole('button', {
+    name: 'Copy structural fields',
+  })
+  await afterScroll(copy)
+  await copy.click()
   expect(await page.evaluate(() => navigator.clipboard.readText())).not.toMatch(
     /Build your next skill|click\.example\.test|token=/,
   )
