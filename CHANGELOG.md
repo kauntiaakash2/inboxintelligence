@@ -10,10 +10,14 @@ The format follows Keep a Changelog conventions; versions follow semantic versio
 
 ### Fixed
 
+- The status line no longer reports loading after the live Gmail sample fails.
+- Daily counts in Insights scale to the busiest day instead of clipping above four messages.
 - Privacy notice, in-app text and docs now describe the optional local mailbox storage added in Phase 4E.1.
 - The narrow-screen structural-diagnostics browser test waits for its scroll to paint before clicking.
 
 ### Added
+
+- Cached inbox restoration after an explicit unlock, with batched loading, live-first merging, coverage and freshness text, and separate first-batch and full timings.
 
 - Phase 3A optional profile/goals/category onboarding, returning-user summary and settings edit/restart/reset controls.
 - Strict version-1 declared-preference localStorage boundary with safe defaults, key-scoped reset and failure notices.

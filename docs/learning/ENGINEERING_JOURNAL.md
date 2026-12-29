@@ -1,5 +1,15 @@
 # Engineering journal
 
+## 2026-12-29 — show the first page before counting the book
+
+Restoring a mailbox has two costs: reading rows and proving what the rows cover. Counting first would delay every message, so the newest batch appears first and coverage follows. The text says how many saved messages are loaded, because a partial list must not look complete.
+
+Saved and live copies of one message can disagree. The live copy wins, since the saved labels may be old. Merging by ID also makes repeated batches harmless. An alternative was a separate saved-mail view. It avoids merging but splits search and analytics.
+
+Restoring data and rendering it are different limits. Reading 5,000 rows took under a second in synthetic runs, but thousands of DOM buttons slow every keystroke. The list renders 200 rows at a time while search still covers everything.
+
+Interview framing: ask what the user can do after the first batch, what a partial result claims, and what happens to visible data when permission ends.
+
 ## 2026-12-29 — a lost click is not always a broken control
 
 A checkbox test failed every time, yet the checkbox worked by hand. Longer waits did not help, which ruled out slow loading. Logging pointer events showed that the click never reached the page. The test scrolled and clicked within one frame, so the browser sent the click to the sandboxed email frame's old position. Waiting for the scroll to paint fixed the cause. A fixed sleep or a retry would have hidden it.

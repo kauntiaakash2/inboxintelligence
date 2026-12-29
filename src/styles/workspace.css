@@ -779,3 +779,7 @@
     font-size: 12px;
   }
 }
+.mail-list .show-more {
+  display: block;
+  margin: 16px auto;
+}

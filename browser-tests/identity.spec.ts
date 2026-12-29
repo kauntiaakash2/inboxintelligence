@@ -279,6 +279,11 @@ test('account switch, concurrent resolution, caller cancellation and rate delay'
 test('retention expires during challenge and provider authorization remains valid', async ({
   page,
 }) => {
+  // The hosting page also purges expired data at startup. Under load that purge
+  // can win and report stale, so keep it out of this bridge-only check.
+  await page.addInitScript(() => {
+    indexedDB.databases = async () => []
+  })
   await boot(page)
   const state = await intercept(page)
   expect(await page.evaluate(() => window.identityAction('enable'))).toBe('ok')

@@ -1,5 +1,15 @@
 # Verification record
 
+## 2026-12-29 — Phase 4E.2 cached inbox restoration
+
+Branch feat/cached-inbox-restoration from `main` at 3e09d16, Node 24.24.0. Synthetic data only. No real Gmail access. Browser tests insert saved rows directly into IndexedDB because the workspace has no import controls.
+
+- typecheck, lint and build exit 0. Coverage run: 458/458 tests in 21 files. Statements 86.50%, branches 85.81%, functions 84.92%, lines 88.02%.
+- Development Chromium: 105 of 106 in the full run. The one failure was the existing retention-expiry identity test, described below. Production preview: 65/65.
+- That test also failed 16 of 40 runs on unmodified `main` under parallel load. The app's startup purge of expired data sometimes ran first, so access was refused as stale instead of locked. With the purge disabled in the test, 40/40 passed; the control copy failed 15 of 40 in the same run. The test now isolates the purge. Application code was unchanged.
+- New browser cases cover reload and reauthorization, another account, damaged rows, a failed live sample, locking, opening one saved message, and 5,000 rows at 320px and 1440px. No FULL request occurs before a message is opened.
+- Restore time for 5,000 synthetic rows in four measurements, two widths on each build: first batch 16–42 ms, all rows 678–960 ms. This measures local storage and classification on one container after verification. It excludes rendering and identity requests, and is not a Gmail or device benchmark.
+
 ## 2026-12-29 — Phase 4E.1 follow-up
 
 Based on merged `main` at a0c3e70, Node 24.24.0. Synthetic data only. No real Gmail access.
