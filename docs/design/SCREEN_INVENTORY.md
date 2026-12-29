@@ -1,6 +1,8 @@
 # Screen inventory
 
-**Phase 4E.1.** Settings includes Local mailbox storage: consent dialog, import limit, unlock, renew, lock, clear current, disconnect and delete, clear all, disconnect only and revoke. Inbox does not show cached messages or import progress yet.
+**Phase 4E.2.** After an unlock, Inbox and Insights include saved messages. The status line adds loaded, saved, failed and pending counts, import coverage and copy dates. Long lists show 200 rows with a Show more button. Settings reports first-batch and full restore times. Insights charts the latest 31 days that have loaded messages.
+
+**Phase 4E.1.** Settings includes Local mailbox storage: consent dialog, import limit, unlock, renew, lock, clear current, disconnect and delete, clear all, disconnect only and revoke. Import progress is not shown yet.
 
 **Phase 4A — original proposal.** Inbox would show compact sync status, cached freshness and searchable loaded coverage. Settings would contain import controls, consent, estimated space, current and all-mail deletion. Locked users could clear all without seeing accounts. No new screen, route or reader control in 4A.
 

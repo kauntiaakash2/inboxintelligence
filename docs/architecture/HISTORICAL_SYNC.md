@@ -6,7 +6,11 @@ The isolated writer still uses the v1 stores and authorization fences. The [faul
 
 ### Phase 4E status
 
-4E.1 is implemented: consent, import limit, renewal, locking, deletion and independent revocation in Settings. `GmailCacheBridge.workspace` gives the app one admission covering status, reads and lifecycle controls, so `connect` and `importSession` no longer compete there. The workspace does not call `read` or `run` yet. Restoration (4E.2), import controls (4E.3), reader compatibility (4E.4) and integrated acceptance (4E.5) remain open. The steps below are the original plan for all of 4E.
+4E.1 is implemented: consent, import limit, renewal, locking, deletion and independent revocation in Settings. `GmailCacheBridge.workspace` gives the app one admission covering status, reads and lifecycle controls, so `connect` and `importSession` no longer compete there.
+
+4E.2 is implemented: an explicit unlock restores saved metadata. `restoreInbox` publishes the newest 100 rows before scanning the partition summary, then reads the rest in batches of 100 and publishes every 1,000. `hydrateMetadata` rebuilds each record and current rules classify it. `mergeMessages` keeps one copy per ID and prefers the live row. A read or validation failure drops partial results and locks the cache without clearing the live sample. Saved rows are bound to the grant version and hidden from pagehide until a status check succeeds. The inbox renders 200 rows at a time, while search, filters and analytics cover every loaded message.
+
+Restoration takes one summary near the start. It does not reconcile rows written while it runs, because the workspace has no writer yet. 4E.3 must add that. The workspace does not call `run`. Import controls (4E.3), reader compatibility (4E.4) and integrated acceptance (4E.5) remain open. The steps below are the original plan for all of 4E.
 
 ### Phase 4E original plan
 
