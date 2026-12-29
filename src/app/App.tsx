@@ -1,3 +1,5 @@
+import { MailCacheSettings } from '../features/settings/MailCacheSettings'
+import { useMailboxCache } from '../hooks/useMailboxCache'
 import { flushSync } from 'react-dom'
 import { useMessageReader } from '../hooks/useMessageReader'
 import { ReaderDiagnostics } from '../features/reader/ReaderBody'
@@ -6,14 +8,7 @@ import {
   useDashboardNavigation,
   type DashboardView,
 } from './useDashboardNavigation'
-import {
-  Check,
-  CircleHelp,
-  RefreshCw,
-  Search,
-  PanelLeft,
-  ShieldCheck,
-} from 'lucide-react'
+import { Check, RefreshCw, Search, PanelLeft, ShieldCheck } from 'lucide-react'
 import {
   type ClassifiedMessage,
   type EmailCategory,
@@ -141,7 +136,13 @@ export function App({
     view: DashboardView
   } | null>(null)
   useEffect(
-    () => authorization.subscribe(() => setSelection(null)),
+    () =>
+      authorization.subscribe(() => {
+        setSelection(null)
+        setQuery('')
+        setCategory('All')
+        setPriority('All')
+      }),
     [authorization],
   )
   const selected =
@@ -154,6 +155,14 @@ export function App({
     authorization,
   )
   const clearReader = reader.clear
+  const cache = useMailboxCache(authorization, () => {
+    mailbox.clearLive()
+    clearReader()
+    setSelection(null)
+    setQuery('')
+    setCategory('All')
+    setPriority('All')
+  })
   useEffect(() => {
     const leave = () =>
       flushSync(() => {
@@ -431,12 +440,22 @@ export function App({
           )}
           {isLive && (
             <p className="coverage-note" role="status">
-              {mailbox.coverage
-                ? `${mailbox.coverage.loaded} of ${mailbox.coverage.discovered} selected messages loaded; ${mailbox.coverage.failed} failed. ${mailbox.coverage.hasMore ? 'More messages exist outside this sample.' : 'End of this listing reached.'} Spam and Trash excluded; this is not a full-mailbox sync.`
-                : mailbox.progress
-                  ? `Loading ${mailbox.progress.phase}: ${mailbox.progress.completed} of ${mailbox.progress.total}. Partial coverage only.`
-                  : 'Preparing the newest-message sample.'}
+              {mailbox.hidden
+                ? 'Live sample cleared. Choose Refresh Gmail to reload.'
+                : mailbox.coverage
+                  ? `${mailbox.coverage.loaded} of ${mailbox.coverage.discovered} selected messages loaded; ${mailbox.coverage.failed} failed. ${mailbox.coverage.hasMore ? 'More messages exist outside this sample.' : 'End of this listing reached.'} Spam and Trash excluded; this is not a full-mailbox sync.`
+                  : mailbox.progress
+                    ? `Loading ${mailbox.progress.phase}: ${mailbox.progress.completed} of ${mailbox.progress.total}. Partial coverage only.`
+                    : 'Preparing the newest-message sample.'}
             </p>
+          )}
+          {view === 'Settings' && (
+            <MailCacheSettings
+              key={mailbox.auth.version}
+              cache={cache}
+              auth={mailbox.auth}
+              authorization={authorization}
+            />
           )}
           {status === 'loading' ? (
             <StatusPanel
@@ -706,20 +725,11 @@ export function App({
                         <strong>Gmail connection</strong>
                         <p>
                           Read-only authorization starts only with your explicit
-                          action. Disconnect clears live data and requests
+                          action. The source menu disconnects and requests
                           Google revocation.
                         </p>
                       </div>
                       <span className="tag">{mailbox.auth.status}</span>
-                    </div>
-                    <h3>Planned sync preferences</h3>
-                    <p>
-                      Sync on open, optional refresh while open, and resumable
-                      historical import will arrive in later milestones.
-                    </p>
-                    <div className="quiet-note">
-                      <CircleHelp size={16} /> No synchronization preferences
-                      are active in this prototype.
                     </div>
                   </section>
                   <section className="panel privacy-panel">
@@ -741,7 +751,7 @@ export function App({
                     <p>
                       Reloading resets authorization and message state. Declared
                       personalization preferences persist locally until cleared.
-                      Disconnect clears live data and requests revocation.
+                      The source menu disconnects and requests revocation.
                       Export and durable storage controls remain planned.
                     </p>
                   </section>

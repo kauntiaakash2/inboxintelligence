@@ -132,6 +132,7 @@ export class MailCache {
     resolve: () => Session | null,
     now = Date.now,
     invalidate = () => {},
+    purgeOnOpen = true,
   ) {
     let db: IDBDatabase | undefined
     try {
@@ -144,7 +145,7 @@ export class MailCache {
       db = await connect()
       const cache = new MailCache(db, resolve, now, invalidate)
       try {
-        await cache.purgeExpired()
+        if (purgeOnOpen) await cache.purgeExpired()
         return cache
       } catch (error) {
         // A damaged root must not prevent explicit unauthenticated clear-all.
@@ -234,6 +235,26 @@ export class MailCache {
       },
       'intent',
     )
+  }
+  async enrollment(intent: Permit) {
+    const b = this.#binding(intent, 'intent')
+    return this.#tx(
+      false,
+      async (s) => {
+        ensure((await epoch(s)) === b.epoch, 'stale')
+        if (!b.generation) return 'absent'
+        const a = await load(s, b.key)
+        ensure(a.generation === b.generation, 'stale')
+        return this.now() >= a.expiresAt ? 'expired' : 'existing'
+      },
+      b.signal,
+    )
+  }
+  status(p: Permit) {
+    return this.#access(p, false, async (_, a) => ({
+      expiresAt: a.expiresAt,
+      limit: a.job.limit,
+    }))
   }
   async enable(intent: Permit, confirm: 'enable' | 'replace', limit = 100) {
     const b = this.#binding(intent, 'intent')

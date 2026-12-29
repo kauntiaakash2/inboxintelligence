@@ -699,3 +699,36 @@ test('lost session after a successful batch response rolls back settlement and r
   })
   expect(counts).toMatchObject({ list: 1, metadata: 13, unexpected: 0 })
 })
+
+test('workspace admission shares a single challenge across import, reads and renewal, then closes both paths', async ({
+  page,
+}) => {
+  const counts = await fixture(page, 2)
+  await boot(page)
+  const result = await page.evaluate(async (path) => {
+    window.historical.close()
+    const { GmailCacheBridge } = (await import(
+      path
+    )) as typeof import('../src/repositories/gmailCacheBridge')
+    const bridge = new GmailCacheBridge(window.owner)
+    const view = await bridge.workspace('restore', window.stopImport.signal)
+    const running = view.run({ signal: window.stopImport.signal })
+    await view.read()
+    await running
+    await view.renew()
+    const indexed = (await view.summary()).indexed
+    const rows = (await view.read()).length
+    view.close()
+    const closed = await Promise.allSettled([
+      view.read(),
+      view.run({ signal: window.stopImport.signal }),
+    ])
+    return { indexed, rows, closed: closed.map((s) => s.status) }
+  }, '/src/repositories/gmailCacheBridge.ts')
+  expect(result).toEqual({
+    indexed: 2,
+    rows: 2,
+    closed: ['rejected', 'rejected'],
+  })
+  expect(counts.identity).toBe(2)
+})

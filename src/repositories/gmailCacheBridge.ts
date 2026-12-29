@@ -3,7 +3,13 @@ import { GmailIdentity, IdentityError } from '../services/gmailIdentity'
 import { synchronize, type SyncOptions } from './historicalSync'
 import { MailCache } from './mailCache/repository'
 
-// This isolated composition root never hands out the cache, enrollment
+export class EnrollmentError extends Error {
+  constructor(readonly code: 'absent' | 'existing' | 'expired' | 'cleanup') {
+    super(code)
+  }
+}
+
+// This composition root never hands out the cache, enrollment
 // intent, verifier callbacks, partition digest or a caller-set continuity bit.
 export class GmailCacheBridge {
   #active?: AbortController
@@ -32,10 +38,28 @@ export class GmailCacheBridge {
     )
     return Object.freeze({ run, cancel, summary, close })
   }
+  workspace(
+    action: 'restore' | 'enable',
+    signal: AbortSignal,
+    limit = 100,
+    invalidate = () => {},
+  ) {
+    return this.#admit(action, signal, limit, invalidate)
+  }
+  static async maintain(action: 'clear-all' | 'expire') {
+    const cache = await MailCache.create(() => null, Date.now, undefined, false)
+    try {
+      if (action === 'clear-all') await cache.clearAll(action)
+      else await cache.purgeExpired()
+    } finally {
+      cache.close()
+    }
+  }
   async #admit(
     action: 'restore' | 'enable' | 'replace',
     signal: AbortSignal,
     limit = 100,
+    invalidate?: () => void,
   ) {
     this.close()
     const controller = new AbortController()
@@ -67,15 +91,41 @@ export class GmailCacheBridge {
     let email: string | undefined
     try {
       const verify = identity.verify.bind(identity)
-      cache = await MailCache.create(() =>
-        email && identity.current()
-          ? { email, signal: lifetime, continuity: false, verify }
-          : null,
+      let removing = false
+      cache = await MailCache.create(
+        () =>
+          email && identity.current()
+            ? { email, signal: lifetime, continuity: false, verify }
+            : null,
+        Date.now,
+        () => {
+          if (invalidate && !removing && !lifetime.aborted) {
+            controller.abort()
+            invalidate()
+          }
+        },
+        !invalidate,
       )
       if (!identity.current()) throw new IdentityError('cancelled')
       const intent = await cache.prepare(async () => {
         email = await identity.profile()
       })
+      if (invalidate) {
+        const state = await cache.enrollment(intent)
+        if (state === 'expired') {
+          removing = true
+          try {
+            await cache.purgeExpired()
+          } catch {
+            throw new EnrollmentError('cleanup')
+          }
+          throw new EnrollmentError('expired')
+        }
+        if (state === 'absent' && action === 'restore')
+          throw new EnrollmentError('absent')
+        if (state === 'existing' && action === 'enable')
+          throw new EnrollmentError('existing')
+      }
       const handle =
         action === 'restore'
           ? await cache.open(intent)
@@ -84,6 +134,19 @@ export class GmailCacheBridge {
       const store = cache
       const cancellation = new AbortController()
       return Object.freeze({
+        status: () => store.status(handle),
+        renew: async () => {
+          await store.renew(handle, 'renew')
+          return store.status(handle)
+        },
+        clear: async () => {
+          removing = true
+          try {
+            await store.clearCurrent(handle)
+          } finally {
+            controller.abort()
+          }
+        },
         run: (options: SyncOptions) =>
           synchronize(
             store,
