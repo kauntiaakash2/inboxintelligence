@@ -1,5 +1,17 @@
 # Engineering journal
 
+## 2026-12-29 — count what was saved, not what was requested
+
+An import has three possible progress numbers: requests sent, replies received and rows saved. Only saved rows survive a crash, so the page shows messages after their transaction completes. A faster-looking counter would sometimes move backwards after a reload.
+
+Stopping is several different events. Pause finishes cleanly, cancel is final, offline is temporary, and a rate limit has a time set by Gmail. One generic "stopped" message would hide which action helps. Each saved state therefore maps to one main action and one explanation.
+
+Two integration mistakes were invisible in isolated coordinator tests. Cancelling broadcast a warning that also locked the tab doing the cancelling. Renewing consent rewrote the last import time. Both appeared once browser tests used the controls as a person would.
+
+Alternatives: publishing every commit is simpler but re-renders the inbox hundreds of times. Background sync would survive closing the page, but needs longer-lived access than this app holds.
+
+Interview framing: ask which number the user sees, what survives a crash at each step, and who learns about a cancellation.
+
 ## 2026-12-29 — show the first page before counting the book
 
 Restoring a mailbox has two costs: reading rows and proving what the rows cover. Counting first would delay every message, so the newest batch appears first and coverage follows. The text says how many saved messages are loaded, because a partial list must not look complete.

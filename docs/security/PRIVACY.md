@@ -22,9 +22,11 @@ After explicit consent, browser requests go directly to approved Google endpoint
 
 By default, Gmail data stays in the page session. Nothing about your mailbox is saved unless you choose **Settings > Review local storage > Allow local storage**. Leave it off on shared or managed devices.
 
-**What is saved today.** Turning storage on saves a consent record in this browser: a digest derived from your Gmail address, consent and expiry dates, your import limit and empty import progress. The digest is not reversible by design, but someone who guesses your address can confirm it. This version does not import messages into storage, so there is normally nothing to restore.
+**What is saved.** Turning storage on saves a consent record in this browser: a digest derived from your Gmail address, consent and expiry dates, your import limit and import progress. The digest is not reversible by design, but someone who guesses your address can confirm it. Turning storage on does not import anything.
 
-**What your consent covers.** A later version can use the same consent to save message IDs, sender names and addresses, subjects, dates, supported labels, and import progress including pagination tokens. Subjects can reveal sensitive information. Snippets, recipients, bodies, attachments, OAuth credentials, diagnostic records and inferred profiles are not part of this storage.
+**Importing.** Choosing **Start import** saves message IDs, sender names and addresses, subjects, dates, supported labels, and import progress including pagination tokens. It covers your newest messages up to the limit you chose, at most 5,000, and skips Spam and Trash. Subjects can reveal sensitive information. Snippets, recipients, bodies, attachments, OAuth credentials, diagnostic records and inferred profiles are never saved.
+
+An import runs only while the page is open. Leaving the page or going offline pauses it, and nothing resumes until you choose **Resume import**. **Cancel import** stops for good and keeps the messages already saved. Use the deletion controls below to remove them.
 
 **Verification.** Turning storage on, or unlocking it later, asks Google for the signed-in address. If indexed messages exist, the app also checks up to three of them. A changed address or missing message can prevent access.
 

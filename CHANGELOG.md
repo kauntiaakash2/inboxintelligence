@@ -10,6 +10,9 @@ The format follows Keep a Changelog conventions; versions follow semantic versio
 
 ### Fixed
 
+- Cancelling an import no longer locks the tab that cancelled it.
+- Renewing storage no longer changes the recorded last import activity.
+- Landing page privacy text describes optional storage and imports.
 - The status line no longer reports loading after the live Gmail sample fails.
 - Daily counts in Insights scale to the busiest day instead of clipping above four messages.
 - Privacy notice, in-app text and docs now describe the optional local mailbox storage added in Phase 4E.1.
@@ -17,6 +20,7 @@ The format follows Keep a Changelog conventions; versions follow semantic versio
 
 ### Added
 
+- Gmail import controls in Settings: start, pause, resume, cancel and retry, with saved counts and stop reasons. Inbox and Insights update as messages are saved.
 - Cached inbox restoration after an explicit unlock, with batched loading, live-first merging, coverage and freshness text, and separate first-batch and full timings.
 
 - Phase 3A optional profile/goals/category onboarding, returning-user summary and settings edit/restart/reset controls.
