@@ -3,7 +3,7 @@ import { GmailRequests, retryDelay, type RequestOptions } from './gmailRequests'
 import { abortableDelay } from './gmailEmailRepository'
 import type { MailCache, Permit, Writer } from './mailCache/repository'
 import type { Gate, Outcome } from './mailCache/job'
-import { CacheError, type Failure } from './mailCache/contracts'
+import { CacheError, type Failure, type Metadata } from './mailCache/contracts'
 
 type Status = ReturnType<Writer['status']>
 export type Progress = Status & {
@@ -20,10 +20,13 @@ export type Progress = Status & {
   firstBatchMs: number | null
   elapsedMs: number
 }
+export type Committed = { id: string } & Metadata
 export interface SyncOptions {
   signal: AbortSignal
   retryFailures?: boolean
   progress?: (event: Readonly<Progress>) => void
+  /** Called only after the rows are durably saved. */
+  committed?: (rows: Committed[]) => void
 }
 type Clock = {
   now: () => number
@@ -150,6 +153,7 @@ export async function synchronize(
       indexed,
       failed,
       retryable,
+      updatedAt,
     } = s
     return {
       limit,
@@ -166,6 +170,7 @@ export async function synchronize(
       indexed,
       failed,
       retryable,
+      updatedAt,
     }
   }
   if (before.retryAfterMs && before.retryAfterMs > clock.now())
@@ -255,6 +260,14 @@ export async function synchronize(
     client.check()
     const previous = w.status().indexed
     await storage(() => w.commit(outcomes, gate))
+    const saved = outcomes.flatMap((o) =>
+      'metadata' in o ? [{ id: o.id, ...o.metadata }] : [],
+    )
+    try {
+      if (saved.length) options.committed?.(saved)
+    } catch {
+      /* An observer cannot own the writer. */
+    }
     if (metrics.firstBatchMs === null && w.status().indexed > previous)
       metrics.firstBatchMs = performance.now() - start
   }

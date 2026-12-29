@@ -1,6 +1,6 @@
 # Inbox Intelligence
 
-**Phase 4E.2.** Settings can turn on optional, account-scoped [local metadata storage](docs/architecture/HISTORICAL_SYNC.md) with an import limit, 30-day retention and separate lock, delete and revoke controls. It is off by default. After an explicit unlock and mailbox check, saved messages load beside the live sample of up to 100 messages. Import controls are not available yet, so a normal account has no saved messages to restore. Message bodies are read only when you open one.
+**Phase 4E.3.** Settings can turn on optional, account-scoped [local metadata storage](docs/architecture/HISTORICAL_SYNC.md) with an import limit, 30-day retention and separate lock, delete and revoke controls. It is off by default. After an explicit unlock and mailbox check, saved messages load beside the live sample of up to 100 messages. You can start, pause, resume, cancel and retry an import of up to 5,000 messages while the page is open. Message bodies are read only when you open one.
 
 The landing page includes an interactive synthetic inbox. Formatted email follows the workspace color scheme, including messages with white tables. Image pixels stay unchanged. The current workspace uses dark mode and has no theme switcher.
 
@@ -77,7 +77,7 @@ Browser verification artifacts are stored locally under `output/playwright/` and
 
 ## Status, privacy and limitations
 
-Implemented: mock dashboard plus explicit GIS authorization, a bounded Gmail metadata adapter, source-aware explanations/analytics, cancellation, expiry and safe failures, plus opt-in IndexedDB storage controls. The historical import coordinator is tested with synthetic data but not connected to the workspace. Planned: historical import controls, incremental sync, corrections, evaluation corpus, deployment and SaaS. No private mailbox was accessed during automated verification. Raw HTML is never inserted into the app; supported email HTML is serialized through a strict allowlist into a sandboxed frame. Remote images require an explicit per-message choice. No external AI, telemetry endpoint, or persistent tokens are used. GIS loads only after an explicit click. See [privacy](docs/security/PRIVACY.md), [verification](docs/quality/VERIFICATION.md) and [security](docs/security/SECURITY.md).
+Implemented: mock dashboard plus explicit GIS authorization, a bounded Gmail metadata adapter, source-aware explanations/analytics, cancellation, expiry and safe failures, plus opt-in IndexedDB storage controls. Historical import controls are connected to the workspace and tested with synthetic data only. Planned: incremental sync, corrections, evaluation corpus, deployment and SaaS. No private mailbox was accessed during automated verification. Raw HTML is never inserted into the app; supported email HTML is serialized through a strict allowlist into a sandboxed frame. Remote images require an explicit per-message choice. No external AI, telemetry endpoint, or persistent tokens are used. GIS loads only after an explicit click. See [privacy](docs/security/PRIVACY.md), [verification](docs/quality/VERIFICATION.md) and [security](docs/security/SECURITY.md).
 
 ## Roadmap and contribution
 

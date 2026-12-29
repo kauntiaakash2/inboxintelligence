@@ -463,7 +463,12 @@ export function App({
             </p>
           )}
           {isLive && (
-            <p className="coverage-note" role="status">
+            <p
+              className="coverage-note"
+              role="status"
+              // Counts change every second while importing.
+              aria-live={cache.importing ? 'off' : undefined}
+            >
               {mailbox.hidden
                 ? 'Live sample cleared. Choose Refresh Gmail to reload.'
                 : mailbox.coverage
@@ -775,13 +780,14 @@ export function App({
                     <ShieldCheck size={30} />
                     <h2>Privacy starts with less.</h2>
                     <p>
-                      Mock data is the default. Gmail sync reads metadata for up
-                      to 100 messages. Opening a message requests its full
-                      content. Messages and tokens stay in application memory
-                      unless you turn on local mailbox storage, which never
-                      includes tokens or message bodies. Loading remote images
-                      can reveal an open to their hosts. No external AI services
-                      are used.
+                      Mock data is the default. The live sample reads metadata
+                      for up to 100 messages. An import you start can save
+                      metadata for up to 5,000 in this browser. Opening a
+                      message requests its full content. Messages and tokens
+                      stay in application memory unless you turn on local
+                      mailbox storage, which never includes tokens or message
+                      bodies. Loading remote images can reveal an open to their
+                      hosts. No external AI services are used.
                     </p>
                     <ul>
                       <li>Isolated formatted email and two text views</li>

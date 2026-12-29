@@ -1,5 +1,16 @@
 # Verification record
 
+## 2026-12-29 — Phase 4E.3 import controls
+
+Branch feat/historical-import-controls from `main` at a1ad42c, Node 24.24.0. Synthetic intercepted Gmail responses only. No real Gmail access.
+
+- typecheck, lint, format check and build exit 0. npm audit reports 0 vulnerabilities. Coverage run: 485/485 tests. Statements 86.70%, branches 85.64%, functions 85.47%, lines 88.25%.
+- Development Chromium: 121/121. Production preview: 80/80.
+- New browser cases use the Settings controls with mailboxes of 0, 100, 1,000 and 101 messages against a limit of 100. They also cover pause, repeated reloads, cancel, selective retry, 429, 403, 401, offline, a second tab, renewal and search during an import. The full-count cases request each message once and make no unexpected API call.
+- Before their fixes, these cases failed for two defects: cancelling locked its own tab, and renewal changed the last import time.
+- One temporary probe, not kept as a test, imported 5,000 of 5,001 messages through the interface in 16.8 seconds with 5,000 unique metadata requests. The longest main-thread task was 90 ms. Responses were local and immediate, so this is not a Gmail estimate.
+- Not verified: real Gmail latency and quota, other browsers, and real low-storage conditions. The storage-full path has unit and coordinator coverage only.
+
 ## 2026-12-29 — Phase 4E.2 cached inbox restoration
 
 Branch feat/cached-inbox-restoration from `main` at 3e09d16, Node 24.24.0. Synthetic data only. No real Gmail access. Browser tests insert saved rows directly into IndexedDB because the workspace has no import controls.

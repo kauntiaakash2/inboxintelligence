@@ -92,6 +92,7 @@ export class GmailCacheBridge {
     try {
       const verify = identity.verify.bind(identity)
       let removing = false
+      let cancelling = false
       cache = await MailCache.create(
         () =>
           email && identity.current()
@@ -99,7 +100,7 @@ export class GmailCacheBridge {
             : null,
         Date.now,
         () => {
-          if (invalidate && !removing && !lifetime.aborted) {
+          if (invalidate && !removing && !cancelling && !lifetime.aborted) {
             controller.abort()
             invalidate()
           }
@@ -132,7 +133,7 @@ export class GmailCacheBridge {
           : await cache.enable(intent, action, limit)
       if (!identity.current()) throw new IdentityError('cancelled')
       const store = cache
-      const cancellation = new AbortController()
+      let cancellation = new AbortController()
       return Object.freeze({
         status: () => store.status(handle),
         renew: async () => {
@@ -157,9 +158,16 @@ export class GmailCacheBridge {
             },
             options,
           ),
-        cancel: () => {
+        cancel: async () => {
           cancellation.abort()
-          return store.cancel(handle)
+          cancellation = new AbortController()
+          // Other tabs must verify again. This one made the change.
+          cancelling = true
+          try {
+            await store.cancel(handle)
+          } finally {
+            cancelling = false
+          }
         },
         summary: () => store.summary(handle),
         read: (take?: number, before?: { internalMs: number; id: string }) =>

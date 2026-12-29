@@ -35,7 +35,7 @@ async function enroll(page: Page) {
   await click(page, 'Allow local storage')
   await expect(page.getByText(/Cache unlocked until/)).toBeVisible()
 }
-/** Stands in for the import controls planned for 4E.3. Synthetic rows only. */
+/** Seeds many synthetic rows directly. import.spec.ts covers real imports. */
 async function seed(page: Page, total: number, damaged = -1) {
   await page.evaluate(
     async ({ total, newest, damaged }) => {

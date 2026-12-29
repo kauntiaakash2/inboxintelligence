@@ -1,5 +1,6 @@
 import { vi } from 'vitest'
 import type { CacheReader } from '../services/restoreInbox'
+import type { Progress } from '../repositories/historicalSync'
 
 type Row = Awaited<ReturnType<CacheReader['read']>>[number]
 type Summary = Awaited<ReturnType<CacheReader['summary']>>
@@ -44,6 +45,7 @@ export function cacheSummary(
     stop: 'exhausted',
     limit: 5000,
     reservations: indexed,
+    updatedAt: newest,
     ...overrides,
   }
 }
@@ -58,5 +60,32 @@ export function fakeCache(total: number) {
       return rows.slice(start, start + take)
     }),
     summary: vi.fn<CacheReader['summary']>(async () => cacheSummary(total)),
+  }
+}
+
+export function importProgress(
+  indexed: number,
+  overrides: Partial<Progress> = {},
+): Progress {
+  const { oldest: _oldest, newest: _newest, ...status } = cacheSummary(indexed)
+  void _oldest
+  void _newest
+  return {
+    ...status,
+    state: 'importing',
+    stop: 'open',
+    recoveredInterruptedRun: false,
+    list: 1,
+    metadata: indexed,
+    responses: indexed + 1,
+    retries: 0,
+    active: 0,
+    peak: 4,
+    discoveryMs: 1,
+    metadataMs: 1,
+    storageMs: 1,
+    firstBatchMs: 1,
+    elapsedMs: 1,
+    ...overrides,
   }
 }

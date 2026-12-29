@@ -9,7 +9,12 @@ import {
 } from '../repositories/gmailCacheBridge'
 import { IdentityError } from '../services/gmailIdentity'
 import { CacheError } from '../repositories/mailCache/contracts'
-import { fakeCache } from './cacheFixtures'
+import {
+  cachedRow,
+  cacheSummary,
+  fakeCache,
+  importProgress,
+} from './cacheFixtures'
 
 afterEach(() => vi.restoreAllMocks())
 async function setup() {
@@ -164,5 +169,188 @@ it('hides saved messages on page exit until the cache is verified again', async 
   expect(result.current.restored).toBeNull()
   await act(async () => release())
   await waitFor(() => expect(result.current.restored?.messages).toHaveLength(3))
+  auth.dispose()
+})
+
+async function unlocked(overrides: Partial<View>, total = 0) {
+  const context = await setup()
+  const view = admit(total, overrides)
+  await act(() => context.result.current.perform('restore'))
+  await waitFor(() =>
+    expect(context.result.current.restored?.complete).toBe(true),
+  )
+  return { ...context, view }
+}
+it('imports only after an explicit start and shows committed messages', async () => {
+  const run = vi.fn<View['run']>(async (options) => {
+    options.committed?.([cachedRow(0)])
+    return importProgress(1, { state: 'completed', stop: 'exhausted' })
+  })
+  const { result, auth } = await unlocked({ run })
+  expect(run).not.toHaveBeenCalled()
+  await act(() => result.current.startImport())
+  expect(run).toHaveBeenCalledTimes(1)
+  expect(result.current.restored?.messages).toHaveLength(1)
+  expect(result.current.importing).toBe(false)
+  auth.dispose()
+})
+it('does not start a second import while one is running', async () => {
+  const run = vi.fn<View['run']>(
+    ({ signal }) =>
+      new Promise((resolve) =>
+        signal.addEventListener('abort', () =>
+          resolve(importProgress(0, { state: 'paused', reason: 'user' })),
+        ),
+      ),
+  )
+  const { result, auth } = await unlocked({ run })
+  let task: Promise<void> | undefined
+  act(() => {
+    task = result.current.startImport()
+  })
+  expect(result.current.importing).toBe(true)
+  await act(() => result.current.startImport())
+  expect(run).toHaveBeenCalledTimes(1)
+  await act(async () => {
+    result.current.pauseImport()
+    await task
+  })
+  expect(result.current.importing).toBe(false)
+  expect(result.current.restored?.coverage?.state).toBe('paused')
+  auth.dispose()
+})
+it('pauses the import when the page is left', async () => {
+  let stopped = false
+  const run = vi.fn<View['run']>(
+    ({ signal }) =>
+      new Promise((resolve) =>
+        signal.addEventListener('abort', () => {
+          stopped = true
+          resolve(importProgress(0, { state: 'paused', reason: 'user' }))
+        }),
+      ),
+  )
+  const { result, auth } = await unlocked({ run })
+  await act(async () => {
+    const task = result.current.startImport()
+    window.dispatchEvent(new Event('pagehide'))
+    await task
+  })
+  expect(stopped).toBe(true)
+  auth.dispose()
+})
+it.each([
+  ['busy', 'another tab'],
+  ['quota', 'storage is full'],
+] as const)(
+  'keeps the cache unlocked when an import stops with %s',
+  async (code, message) => {
+    const run = vi.fn<View['run']>().mockRejectedValue(new CacheError(code))
+    const { result, auth } = await unlocked({ run }, 2)
+    await act(() => result.current.startImport())
+    expect(result.current.notice).toContain(message)
+    expect(result.current.restored?.messages).toHaveLength(2)
+    expect(result.current.status).not.toBeNull()
+    auth.dispose()
+  },
+)
+it('locks when an import finds the cache was replaced', async () => {
+  const run = vi.fn<View['run']>().mockRejectedValue(new CacheError('stale'))
+  const { result, auth } = await unlocked({ run }, 2)
+  await act(() => result.current.startImport())
+  expect(result.current.restored).toBeNull()
+  expect(result.current.status).toBeNull()
+  auth.dispose()
+})
+it('ignores a late import result after disconnect', async () => {
+  let release = () => {}
+  const run = vi.fn<View['run']>(async (options) => {
+    await new Promise<void>((resolve) => (release = resolve))
+    options.committed?.([cachedRow(0)])
+    return importProgress(1)
+  })
+  const { result, auth } = await unlocked({ run })
+  await act(async () => {
+    const task = result.current.startImport()
+    await auth.disconnect(false)
+    release()
+    await task
+  })
+  expect(result.current.restored).toBeNull()
+  expect(result.current.importing).toBe(false)
+  expect(result.current.notice).toBe('')
+  auth.dispose()
+})
+it('cancel keeps saved messages and reports the final state', async () => {
+  const cancel = vi.fn(async () => {})
+  const { result, auth, view } = await unlocked({ cancel }, 2)
+  vi.mocked(view.summary).mockResolvedValue(
+    cacheSummary(2, { state: 'cancelled', reason: 'user', stop: 'open' }),
+  )
+  await act(() => result.current.cancelImport())
+  expect(cancel).toHaveBeenCalledTimes(1)
+  expect(result.current.restored?.coverage?.state).toBe('cancelled')
+  expect(result.current.restored?.messages).toHaveLength(2)
+  auth.dispose()
+})
+it('prepares import controls after new consent without starting', async () => {
+  const { result, auth } = await setup()
+  const view = admit(0)
+  await act(() => result.current.perform('enable'))
+  await waitFor(() => expect(result.current.restored?.complete).toBe(true))
+  expect(view.run).not.toHaveBeenCalled()
+  auth.dispose()
+})
+
+it('disconnects after deletion even when the running import fails first', async () => {
+  const run = vi.fn<View['run']>(
+    ({ signal }) =>
+      new Promise((_, reject) =>
+        signal.addEventListener('abort', () => reject(new CacheError('stale'))),
+      ),
+  )
+  const clear = vi.fn(
+    () => new Promise<void>((resolve) => setTimeout(resolve, 5)),
+  )
+  const { result, auth } = await unlocked({ run, clear }, 2)
+  act(() => void result.current.startImport())
+  await act(() => result.current.perform('disconnect-delete'))
+  expect(clear).toHaveBeenCalledTimes(1)
+  expect(auth.getSnapshot().status).not.toBe('connected')
+  expect(result.current.importing).toBe(false)
+  auth.dispose()
+})
+it('pauses when the browser goes offline and refuses to start offline', async () => {
+  const run = vi.fn<View['run']>(
+    ({ signal }) =>
+      new Promise((resolve) =>
+        signal.addEventListener('abort', () =>
+          resolve(importProgress(0, { state: 'paused', reason: 'user' })),
+        ),
+      ),
+  )
+  const { result, auth } = await unlocked({ run })
+  await act(async () => {
+    const task = result.current.startImport()
+    window.dispatchEvent(new Event('offline'))
+    await task
+  })
+  expect(result.current.notice).toContain('Import paused')
+  vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+  await act(() => result.current.startImport())
+  expect(run).toHaveBeenCalledTimes(1)
+  expect(result.current.notice).toContain('offline')
+  auth.dispose()
+})
+it('loads rows another tab saved before this import finished', async () => {
+  const run = vi.fn<View['run']>(async () =>
+    importProgress(3, { state: 'completed', stop: 'exhausted' }),
+  )
+  const { result, auth, view } = await unlocked({ run })
+  const other = fakeCache(3)
+  vi.mocked(view.read).mockImplementation(other.read)
+  vi.mocked(view.summary).mockImplementation(other.summary)
+  await act(() => result.current.startImport())
+  expect(result.current.restored?.messages).toHaveLength(3)
   auth.dispose()
 })

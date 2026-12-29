@@ -15,6 +15,7 @@ import {
 } from '../repositories/gmailCacheBridge'
 import { CacheError } from '../repositories/mailCache/contracts'
 import { databaseName } from '../repositories/mailCache/database'
+import { importMessages } from '../services/importMessages'
 import { restoreInbox, type Restored } from '../services/restoreInbox'
 
 type Admission = Awaited<ReturnType<GmailCacheBridge['workspace']>>
@@ -65,10 +66,21 @@ export function useMailboxCache(
     (Restored & { version: number }) | null
   >(null)
   const [suspended, setSuspended] = useState(false)
+  const latest = useRef<Restored | null>(null)
+  const importer = useRef<AbortController | null>(null)
+  const [importing, setImporting] = useState(false)
+  // Stops reporting too. pauseImport only asks the current run to finish.
+  const abandonImport = useCallback(() => {
+    importer.current?.abort()
+    importer.current = null
+    setImporting(false)
+  }, [])
   const reset = useCallback(
     (message: string) => {
       operation.current?.abort()
       operation.current = null
+      abandonImport()
+      latest.current = null
       bridge.close()
       active.current = null
       setBusy(false)
@@ -78,7 +90,7 @@ export function useMailboxCache(
       setSuspended(false)
       setNotice(message)
     },
-    [bridge],
+    [bridge, abandonImport],
   )
   useEffect(() => {
     let version = auth.getSnapshot().version
@@ -92,6 +104,8 @@ export function useMailboxCache(
     return () => {
       unsubscribe()
       operation.current?.abort()
+      importer.current?.abort()
+      importer.current = null
       bridge.close()
       active.current = null
     }
@@ -164,9 +178,22 @@ export function useMailboxCache(
 
   useEffect(() => {
     // A page kept for Back/Forward must not reappear with unverified rows.
-    const leave = () => flushSync(() => setSuspended(true))
+    const leave = () => {
+      importer.current?.abort()
+      flushSync(() => setSuspended(true))
+    }
+    // Retrying offline would only use up attempts and mark messages failed.
+    const offline = () => {
+      if (!importer.current) return
+      importer.current.abort()
+      setNotice('You are offline. Import paused.')
+    }
     window.addEventListener('pagehide', leave)
-    return () => window.removeEventListener('pagehide', leave)
+    window.addEventListener('offline', offline)
+    return () => {
+      window.removeEventListener('pagehide', leave)
+      window.removeEventListener('offline', offline)
+    }
   }, [])
 
   useEffect(() => {
@@ -188,15 +215,109 @@ export function useMailboxCache(
     }
   }, [])
 
+  function show(value: Restored) {
+    latest.current = value
+    setRestored({ ...value, version: auth.getSnapshot().version })
+  }
+
   async function restore(view: Admission, signal: AbortSignal) {
-    const version = auth.getSnapshot().version
     const current = () => active.current === view && !signal.aborted
     try {
       await restoreInbox(view, signal, (value) => {
-        if (current()) setRestored({ ...value, version })
+        if (current()) show(value)
       })
     } catch (error) {
       if (current()) reset(explain(error))
+    }
+  }
+
+  /** Matches the page to storage, which another tab may have extended. */
+  async function reconcile(view: Admission, current: () => boolean) {
+    const signal = operation.current?.signal
+    const coverage = await view.summary()
+    const shown = latest.current
+    if (!signal || !shown || !current()) return
+    if (coverage.indexed === shown.messages.length) {
+      show({ ...shown, coverage })
+      return
+    }
+    await restoreInbox(view, signal, (value) => {
+      if (value.complete && current()) show(value)
+    })
+  }
+
+  async function startImport(retryFailures = false) {
+    const view = active.current
+    const base = latest.current
+    if (!view || !base?.complete || busy || checking || importer.current) return
+    if (!navigator.onLine) {
+      setNotice('You are offline. Reconnect to import.')
+      return
+    }
+    const run = new AbortController()
+    importer.current = run
+    const current = () => importer.current === run && active.current === view
+    setImporting(true)
+    setNotice('')
+    try {
+      const result = await importMessages(view, base, {
+        signal: run.signal,
+        retryFailures,
+        publish: (value) => {
+          if (current()) show(value)
+        },
+      })
+      if (current() && result.indexed !== latest.current?.messages.length)
+        await reconcile(view, current)
+    } catch (error) {
+      if (!current()) return
+      const code = error instanceof CacheError ? error.code : null
+      if (code !== 'busy' && code !== 'quota') {
+        reset(explain(error))
+        return
+      }
+      setNotice(
+        code === 'busy'
+          ? 'Import unavailable while another tab is importing this mailbox. Try again when it stops.'
+          : 'Browser storage is full. Import stopped. Saved messages were kept.',
+      )
+      try {
+        await reconcile(view, current)
+      } catch (failure) {
+        if (current()) reset(explain(failure))
+      }
+    } finally {
+      if (importer.current === run) {
+        importer.current = null
+        setImporting(false)
+      }
+    }
+  }
+
+  function pauseImport() {
+    importer.current?.abort()
+  }
+
+  async function cancelImport() {
+    const view = active.current
+    if (!view || busy) return
+    const current = () => active.current === view
+    abandonImport()
+    setBusy(true)
+    setNotice('')
+    try {
+      try {
+        await view.cancel()
+      } catch (error) {
+        // The import may have finished first. Reconciling validates the rows.
+        if (!(error instanceof CacheError && error.code === 'invalid'))
+          throw error
+      }
+      await reconcile(view, current)
+    } catch (error) {
+      if (current()) reset(explain(error))
+    } finally {
+      if (current()) setBusy(false)
     }
   }
 
@@ -211,6 +332,8 @@ export function useMailboxCache(
       action === 'clear' ||
       action === 'disconnect-delete' ||
       action === 'clear-all'
+    // A stopped run must not report over the deletion result.
+    if (deletion) abandonImport()
     if (action === 'clear-all') reset('')
     const op = operation.current ?? new AbortController()
     operation.current = op
@@ -263,7 +386,8 @@ export function useMailboxCache(
       active.current = view
       setStatus(info)
       setSuspended(false)
-      if (action === 'restore') void restore(view, op.signal)
+      if (action === 'restore' || action === 'enable')
+        void restore(view, op.signal)
     } catch (error) {
       if (current()) {
         if (active.current) clear.current()
@@ -282,5 +406,9 @@ export function useMailboxCache(
     notice,
     busy: busy || checking,
     perform,
+    importing,
+    startImport,
+    pauseImport,
+    cancelImport,
   }
 }

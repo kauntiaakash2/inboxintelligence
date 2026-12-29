@@ -10,7 +10,11 @@ The isolated writer still uses the v1 stores and authorization fences. The [faul
 
 4E.2 is implemented: an explicit unlock restores saved metadata. `restoreInbox` publishes the newest 100 rows before scanning the partition summary, then reads the rest in batches of 100 and publishes every 1,000. `hydrateMetadata` rebuilds each record and current rules classify it. `mergeMessages` keeps one copy per ID and prefers the live row. A read or validation failure drops partial results and locks the cache without clearing the live sample. Saved rows are bound to the grant version and hidden from pagehide until a status check succeeds. The inbox renders 200 rows at a time, while search, filters and analytics cover every loaded message.
 
-Restoration takes one summary near the start. It does not reconcile rows written while it runs, because the workspace has no writer yet. 4E.3 must add that. The workspace does not call `run`. Import controls (4E.3), reader compatibility (4E.4) and integrated acceptance (4E.5) remain open. The steps below are the original plan for all of 4E.
+4E.3 is implemented: explicit start, pause, resume, cancel and retry in Settings. `synchronize` reports rows through `committed` only after their transaction completes. `importMessages` classifies them and publishes at most once a second. `describeImport` maps the saved job state to one main action and its explanation. Leaving the page or going offline pauses the run. Offline retries would otherwise use up attempts and mark messages failed.
+
+After an import ends, or is refused because another tab holds the writer, `reconcile` compares storage with the page and reloads if they differ. An idle tab does not follow another tab's import until then. Cancelling makes other tabs verify again, but not the tab that cancelled. `updatedAt` records import progress, so renewal no longer changes it. The limit is fixed at consent. Changing it requires clearing the cache.
+
+Reader compatibility (4E.4) and integrated acceptance (4E.5) remain open. The steps below are the original plan for all of 4E.
 
 ### Phase 4E original plan
 
