@@ -738,9 +738,11 @@ export function App({
                     <p>
                       Mock data is the default. Gmail sync reads metadata for up
                       to 100 messages. Opening a message requests its full
-                      content. Messages and tokens stay in application memory.
-                      Loading remote images can reveal an open to their hosts.
-                      No external AI services are used.
+                      content. Messages and tokens stay in application memory
+                      unless you turn on local mailbox storage, which never
+                      includes tokens or message bodies. Loading remote images
+                      can reveal an open to their hosts. No external AI services
+                      are used.
                     </p>
                     <ul>
                       <li>Isolated formatted email and two text views</li>
@@ -752,7 +754,8 @@ export function App({
                       Reloading resets authorization and message state. Declared
                       personalization preferences persist locally until cleared.
                       The source menu disconnects and requests revocation.
-                      Export and durable storage controls remain planned.
+                      Neither deletes local mailbox storage. Export remains
+                      planned.
                     </p>
                   </section>
                 </div>

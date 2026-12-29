@@ -15,6 +15,8 @@ Phase 3B is integrated. Phase 4A–4G is the V1 delivery sequence for the origin
 
 Each step requires the preceding review. The 4A design is approved. 4B is committed locally. 4C.1 adds an isolated identity and continuity adapter verified with synthetic responses. 4C.2 extracts bounded single-attempt requests and reuses them in the session sample. 4C.3 composes durable reservations and bounded retries in an isolated foreground coordinator exercised with intercepted responses. 4D exercises repeated replay, delayed invalidation, clock changes and mixed large metadata in isolation. Next review the [4E handoff](../architecture/HISTORICAL_SYNC.md#phase-4e-plan-only). Live cache integration remains deferred. [Verification matrix](../quality/TEST_STRATEGY.md#phase-4-verification-matrix).
 
+4D and 4E.1 are now merged. 4E.1 adds the storage consent and lifecycle controls in Settings. Owner review of those controls is pending. 4E.2, cached inbox restoration, is next.
+
 | Step | Scope                                                                             | Exit evidence                                                                                           |
 | ---- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
 | 4A   | [Architecture and privacy](../architecture/HISTORICAL_SYNC.md)                    | Owner approves identity limitations, retention, deletion and scope                                      |
