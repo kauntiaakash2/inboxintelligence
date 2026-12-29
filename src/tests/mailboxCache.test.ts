@@ -256,9 +256,10 @@ it.each([
 )
 it('locks when an import finds the cache was replaced', async () => {
   const run = vi.fn<View['run']>().mockRejectedValue(new CacheError('stale'))
-  const { result, auth } = await unlocked({ run }, 2)
+  const { result, auth, clear } = await unlocked({ run }, 2)
   await act(() => result.current.startImport())
   expect(result.current.restored).toBeNull()
+  expect(clear).toHaveBeenCalledTimes(1)
   expect(result.current.status).toBeNull()
   auth.dispose()
 })
@@ -352,5 +353,14 @@ it('loads rows another tab saved before this import finished', async () => {
   vi.mocked(view.summary).mockImplementation(other.summary)
   await act(() => result.current.startImport())
   expect(result.current.restored?.messages).toHaveLength(3)
+  auth.dispose()
+})
+
+it('clears visible mail when restoration finds the cache was replaced', async () => {
+  const { result, auth, clear } = await setup()
+  admit(3, { read: vi.fn().mockRejectedValue(new CacheError('stale')) })
+  await act(() => result.current.perform('restore'))
+  await waitFor(() => expect(result.current.status).toBeNull())
+  expect(clear).toHaveBeenCalledTimes(1)
   auth.dispose()
 })
