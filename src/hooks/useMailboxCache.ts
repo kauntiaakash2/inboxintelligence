@@ -215,6 +215,13 @@ export function useMailboxCache(
     }
   }, [])
 
+  function fail(error: unknown) {
+    reset(explain(error))
+    // Another tab replaced or removed this cache and its notice was missed.
+    if (error instanceof CacheError && ['stale', 'locked'].includes(error.code))
+      clear.current()
+  }
+
   function show(value: Restored) {
     latest.current = value
     setRestored({ ...value, version: auth.getSnapshot().version })
@@ -227,7 +234,7 @@ export function useMailboxCache(
         if (current()) show(value)
       })
     } catch (error) {
-      if (current()) reset(explain(error))
+      if (current()) fail(error)
     }
   }
 
@@ -273,7 +280,7 @@ export function useMailboxCache(
       if (!current()) return
       const code = error instanceof CacheError ? error.code : null
       if (code !== 'busy' && code !== 'quota') {
-        reset(explain(error))
+        fail(error)
         return
       }
       setNotice(
@@ -284,7 +291,7 @@ export function useMailboxCache(
       try {
         await reconcile(view, current)
       } catch (failure) {
-        if (current()) reset(explain(failure))
+        if (current()) fail(failure)
       }
     } finally {
       if (importer.current === run) {
@@ -315,7 +322,7 @@ export function useMailboxCache(
       }
       await reconcile(view, current)
     } catch (error) {
-      if (current()) reset(explain(error))
+      if (current()) fail(error)
     } finally {
       if (current()) setBusy(false)
     }

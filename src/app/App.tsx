@@ -164,6 +164,10 @@ export function App({
     selection?.key === mailbox.key && selection.view === view
       ? (messages.find((message) => message.id === selection.id) ?? null)
       : null
+  // Forget a live message once it leaves the screen. If it came back later, it
+  // would request its content again without a click. Demo mail needs no request,
+  // so Back can still return to it.
+  if (isLive && selection && !selected) setSelection(null)
   const reader = useMessageReader(
     isLive ? (selected?.id ?? null) : null,
     mailbox.key,

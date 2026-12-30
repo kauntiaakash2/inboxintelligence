@@ -1,5 +1,18 @@
 # Verification record
 
+## 2026-12-29 — Phase 4E.4 reader stability and isolation
+
+Branch feat/reader-import-isolation from `main` at d57a6c8, Node 24.24.0. Synthetic intercepted Gmail responses only. No real Gmail access.
+
+- typecheck, lint, format check and build exit 0. npm audit reports 0 vulnerabilities. Coverage run: 486/486 tests. Statements 86.71%, branches 85.66%, functions 85.50%, lines 88.27%.
+- Development Chromium: 129/129. Production preview: 88/88.
+- During an import, an open message kept the same frame element, its image choice and its selection, with one FULL request in total.
+- New cases also cover image permission between messages, view changes, unlocking again, account switching, and a FULL reply that arrives after disconnect, deletion or a missed broadcast.
+- Before the fix, a message closed by a view change or a lock reopened by itself when its row returned. Two unit tests also failed because a replaced cache did not clear visible mail.
+- An intermediate version broke Back in the demo reader. An existing test caught it and the fix was narrowed to live mail.
+- The existing retention-expiry test failed 3 of 25 runs under load because it changed the database while the new cache was still being read. It now waits for that read and passed 25 of 25. Access was refused in either case.
+- Not verified: browsers other than Chromium, and real Gmail.
+
 ## 2026-12-29 — Phase 4E.3 import controls
 
 Branch feat/historical-import-controls from `main` at a1ad42c, Node 24.24.0. Synthetic intercepted Gmail responses only. No real Gmail access.

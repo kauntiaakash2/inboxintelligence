@@ -14,7 +14,9 @@ The isolated writer still uses the v1 stores and authorization fences. The [faul
 
 After an import ends, or is refused because another tab holds the writer, `reconcile` compares storage with the page and reloads if they differ. An idle tab does not follow another tab's import until then. Cancelling makes other tabs verify again, but not the tab that cancelled. `updatedAt` records import progress, so renewal no longer changes it. The limit is fixed at consent. Changing it requires clearing the cache.
 
-Reader compatibility (4E.4) and integrated acceptance (4E.5) remain open. The steps below are the original plan for all of 4E.
+4E.4 is implemented. An open message is keyed by its ID and mailbox session, so rows added by an import neither refetch nor rebuild it. The app forgets a live selection as soon as its message leaves the screen, whether through a view change, a lock or an invalidated cache. Without that, a returning row would reopen and send a FULL request without a click. Demo selections survive a view change because they need no request. Import or restoration errors that mean the cache was replaced or removed clear live mail, reader, search and filters, as a received broadcast does.
+
+Integrated acceptance (4E.5) remains open. The steps below are the original plan for all of 4E.
 
 ### Phase 4E original plan
 

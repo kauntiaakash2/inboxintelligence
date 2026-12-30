@@ -207,6 +207,8 @@ test('retention expiry on resume blocks access and purges expired consent', asyn
 }) => {
   await setup(page)
   await enroll(page)
+  // Expire the consent only after the first read of the new cache settles.
+  await expect(page.getByRole('group', { name: 'Gmail import' })).toBeVisible()
   await page.evaluate(async () => {
     const db = await new Promise<IDBDatabase>((resolve) => {
       const req = indexedDB.open('inbox-intelligence-mail')

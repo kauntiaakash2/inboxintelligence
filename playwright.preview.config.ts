@@ -11,6 +11,7 @@ export default defineConfig({
     '**/cache.spec.ts',
     '**/restore.spec.ts',
     '**/import.spec.ts',
+    '**/reader-import.spec.ts',
     '**/workspace.spec.ts',
     '**/simplification.spec.ts',
     '**/reader.spec.ts',

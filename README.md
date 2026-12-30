@@ -1,6 +1,6 @@
 # Inbox Intelligence
 
-**Phase 4E.3.** Settings can turn on optional, account-scoped [local metadata storage](docs/architecture/HISTORICAL_SYNC.md) with an import limit, 30-day retention and separate lock, delete and revoke controls. It is off by default. After an explicit unlock and mailbox check, saved messages load beside the live sample of up to 100 messages. You can start, pause, resume, cancel and retry an import of up to 5,000 messages while the page is open. Message bodies are read only when you open one.
+**Phase 4E.4.** Settings can turn on optional, account-scoped [local metadata storage](docs/architecture/HISTORICAL_SYNC.md) with an import limit, 30-day retention and separate lock, delete and revoke controls. It is off by default. After an explicit unlock and mailbox check, saved messages load beside the live sample of up to 100 messages. You can start, pause, resume, cancel and retry an import of up to 5,000 messages while the page is open. Message bodies are read only when you open one, and an import does not disturb an open message.
 
 The landing page includes an interactive synthetic inbox. Formatted email follows the workspace color scheme, including messages with white tables. Image pixels stay unchanged. The current workspace uses dark mode and has no theme switcher.
 

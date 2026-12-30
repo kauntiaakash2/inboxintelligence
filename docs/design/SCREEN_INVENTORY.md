@@ -1,5 +1,7 @@
 # Screen inventory
 
+**Phase 4E.4.** No new screen. An open message stays as it is while an import adds others. Moving to another view, locking or disconnecting closes a Gmail message, and it opens again only when chosen. Demo messages still return with Back.
+
 **Phase 4E.3.** With storage unlocked, Settings shows a Gmail import section: state, saved, pending, failed and found counts, last activity or finish time, and one main action (start, pause, resume or retry) plus cancel. Inbox and Insights update during an import.
 
 **Phase 4E.2.** After an unlock, Inbox and Insights include saved messages. The status line adds loaded, saved, failed and pending counts, import coverage and copy dates. Long lists show 200 rows with a Show more button. Settings reports first-batch and full restore times. Insights charts the latest 31 days that have loaded messages.
