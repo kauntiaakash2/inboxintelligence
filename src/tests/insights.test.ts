@@ -84,3 +84,18 @@ it('has no percentages without a denominator', () => {
     newSenderShare: null,
   })
 })
+it('leaves out impossible dates instead of failing or hiding real mail', () => {
+  const now = Date.parse('2026-10-20T12:00:00.000Z')
+  const messages = [
+    message('a', '2026-10-19T10:00:00.000Z'),
+    message('b', '2031-01-01T10:00:00.000Z'),
+    message('c', new Date(8640000000000000).toISOString()),
+    message('d', new Date(0).toISOString()),
+  ]
+  const view = insights(messages, 7, zone, now)
+  expect(view.to).toBe('2026-10-19')
+  expect(view.total).toBe(1)
+  expect(view.misdated).toBe(3)
+  expect(insights(messages, 'all', zone, now).total).toBe(1)
+  expect(insights(messages.slice(1), 'all', zone, now).bars).toEqual([])
+})

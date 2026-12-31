@@ -13,7 +13,7 @@ import {
   EnrollmentError,
   GmailCacheBridge,
 } from '../repositories/gmailCacheBridge'
-import { CacheError } from '../repositories/mailCache/contracts'
+import { CacheError, correction } from '../repositories/mailCache/contracts'
 import type { Correction, CorrectionChange } from '../domain/corrections'
 import { databaseName } from '../repositories/mailCache/database'
 import { refreshNotice } from '../services/describeRefresh'
@@ -314,6 +314,16 @@ export function useMailboxCache(
   async function correct(change: CorrectionChange | 'reset') {
     const view = active.current
     if (!view) return false
+    if (change !== 'reset' && !('remove' in change))
+      try {
+        correction(change)
+      } catch {
+        // A malformed sender address is bad mail, not damaged storage.
+        setNotice(
+          'This sender’s address cannot be saved. The change lasts until you reload.',
+        )
+        return false
+      }
     try {
       const next = await view.correct(change)
       if (active.current === view) setCorrections(next)

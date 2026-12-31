@@ -12,6 +12,11 @@ The format follows Keep a Changelog conventions; versions follow semantic versio
 
 ### Fixed
 
+- A sender with a malformed address can no longer lock the mailbox cache when you change that sender's category.
+- One message with an impossible date no longer blanks Insights or its periods. Insights says how many it left out.
+- Pressing Escape repeatedly no longer hides an unfinished draft or stops Compose from opening.
+- A refresh keeps the saved limit even when no saved message is readable.
+- Recipient names may contain the joining characters used in Persian, Hindi and other languages.
 - A message closed by changing view or locking storage no longer reopens and downloads again by itself.
 - If an import or unlock finds that another tab replaced or removed the cache, the open message, search and live mail are cleared.
 - Cancelling an import no longer locks the tab that cancelled it.
@@ -24,7 +29,7 @@ The format follows Keep a Changelog conventions; versions follow semantic versio
 
 ### Added
 
-- Demo-only compose, reply and forward with a review step and simulated results. It cannot send email.
+- Demo-only compose, reply, reply all and forward with a review step and simulated results. It cannot send email.
 - Show conversation lists the other messages in a thread after a click, including ones outside the loaded set. It reads details only, and each message's content is requested when you open it.
 - Change a message's or sender's category and priority, undo it, or reset every change. Gmail labels stay as they are.
 - Sender history and unusual-subject notes in the category explanation.

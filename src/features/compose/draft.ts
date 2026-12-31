@@ -34,7 +34,8 @@ const maxBody = 500000
 const maxSubject = 500
 const maxRecipients = 100
 const many = 20
-const control = /[\p{Cc}\p{Cf}\u2028\u2029]/u
+// Names in Persian, Hindi and others need the two joining characters.
+const control = /(?![\u200c\u200d])[\p{Cc}\p{Cf}\u2028\u2029]/u
 const label = '[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?'
 const mailbox = new RegExp(
   `^[a-z0-9!#$%&'*+/=?^_\`{|}~-]+(?:\\.[a-z0-9!#$%&'*+/=?^_\`{|}~-]+)*@${label}(?:\\.${label})+$`,
@@ -95,7 +96,7 @@ const visible = (value: string) => {
   return text.length > 60 ? text.slice(0, 60) + '…' : text
 }
 export function formatRecipient({ name, address }: Recipient): string {
-  const clean = name.replace(/[\p{Cc}\p{Cf}]/gu, '').trim()
+  const clean = name.replace(/(?![\u200c\u200d])[\p{Cc}\p{Cf}]/gu, '').trim()
   if (!clean) return address
   return /^[\p{L}\p{M}\p{N} '-]+$/u.test(clean)
     ? `${clean} <${address}>`

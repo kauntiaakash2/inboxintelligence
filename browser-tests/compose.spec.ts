@@ -24,7 +24,9 @@ test('review shows exactly what would go out and makes no request', async ({
   await dialog(page)
     .getByLabel('To', { exact: true })
     .fill('friend@example.test')
-  await dialog(page).getByLabel('Bcc').fill('hidden@example.test')
+  await dialog(page)
+    .getByLabel('Bcc', { exact: true })
+    .fill('hidden@example.test')
   await click(page, 'Review')
   await expect(dialog(page)).toContainText('नमस्ते <b>hi</b>')
   await expect(dialog(page)).toContainText('Bcc, hidden from others')
@@ -95,4 +97,47 @@ test('reply quotes the message, and Gmail mode offers no compose at all', async 
   await expect(page.getByRole('button', { name: 'Compose' })).toHaveCount(0)
   await page.locator('.mail-row').first().click()
   await expect(page.getByRole('button', { name: 'Reply' })).toHaveCount(0)
+})
+
+test('repeated Escape cannot lose a draft or leave Compose stuck', async ({
+  page,
+}) => {
+  await page.goto('/app')
+  await write(page)
+  let answer = false
+  page.on('dialog', (prompt) => (answer ? prompt.accept() : prompt.dismiss()))
+  for (let n = 0; n < 4; n++) await page.keyboard.press('Escape')
+  await expect(dialog(page)).toBeVisible()
+  await expect(dialog(page).getByLabel('To', { exact: true })).toHaveValue(
+    'friend@example.test',
+  )
+  answer = true
+  await page.keyboard.press('Escape')
+  await expect(dialog(page)).toHaveCount(0)
+  await click(page, 'Compose')
+  await expect(dialog(page)).toBeVisible()
+})
+
+test('reply all adds the other recipients, never you', async ({ page }) => {
+  await page.goto('/app')
+  await page
+    .locator('.mail-row', { hasText: 'Dinner this weekend?' })
+    .first()
+    .click()
+  await click(page, 'Reply all')
+  await expect(dialog(page).getByLabel('To', { exact: true })).toHaveValue(
+    'Maya Chen <maya@friends.example>',
+  )
+  await expect(dialog(page).getByLabel('Cc', { exact: true })).toHaveValue(
+    'Sam Rivera <sam@friends.example>, lee@friends.example',
+  )
+  await expect(dialog(page).getByLabel('Bcc', { exact: true })).toHaveValue('')
+  await click(page, 'Close draft')
+  await click(page, 'Close message')
+  // Nobody else received this one, so there is nothing to add.
+  await page.locator('.mail-row', { hasText: 'Your interview' }).first().click()
+  await expect(
+    page.getByRole('button', { name: 'Reply', exact: true }),
+  ).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Reply all' })).toHaveCount(0)
 })

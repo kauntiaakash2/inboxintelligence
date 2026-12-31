@@ -128,6 +128,12 @@ export const mockMessages: EmailMessage[] = Array.from(
       ).toISOString(),
       labels: [label, ...(index % 3 === 0 ? ['UNREAD'] : [])],
       unread: index % 3 === 0,
+      ...(index % seeds.length === 0
+        ? {
+            to: 'you@inbox.example, Sam Rivera <sam@friends.example>',
+            cc: 'lee@friends.example',
+          }
+        : {}),
       body: `${snippet}\n\nThis is a synthetic demonstration message. It contains no real account data.\n\nThanks,\n${name}`,
     }
   },

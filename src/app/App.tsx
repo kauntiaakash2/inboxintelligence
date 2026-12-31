@@ -23,6 +23,7 @@ import { GmailAuthorization } from '../services/gmailAuthorization'
 import { GmailConnection } from '../features/settings/GmailConnection'
 import { GmailDiagnostics } from '../features/settings/GmailDiagnostics'
 import { ComposeDialog, emptyDraft } from '../features/compose/ComposeDialog'
+import type { ComposeKind } from '../features/inbox/MessageContent'
 import { forwardDraft, replyDraft, type Draft } from '../features/compose/draft'
 import { useConversation } from '../hooks/useConversation'
 import { classify } from '../features/classification/classify'
@@ -154,6 +155,10 @@ export function App({
     session: string
     list: Correction[]
   }>({ session, list: [] })
+  const activeSession = useRef(session)
+  useEffect(() => {
+    activeSession.current = session
+  }, [session])
   const unsaved = choices.session === session ? choices.list : noCorrections
   const saved = isLive ? cache.corrections : noCorrections
   const messages = useMemo(
@@ -166,6 +171,8 @@ export function App({
   const profiles = useMemo(() => profileSenders(messages), [messages])
   const correct = async (change: CorrectionChange) => {
     const stored = isLive && (await cache.correct(change))
+    // The account changed while saving, so this choice is no longer relevant.
+    if (activeSession.current !== session) return
     setChoices((old) => {
       const list = old.session === session ? old.list : []
       return {
@@ -280,15 +287,15 @@ export function App({
   } | null>(null)
   // Connecting an account ends the demo, including its draft.
   if (isLive && compose) setCompose(null)
-  const composeFrom = (
-    message: ClassifiedMessage,
-    kind: 'reply' | 'forward',
-  ) => {
+  const composeFrom = (message: ClassifiedMessage, kind: ComposeKind) => {
     const original = { ...message, body: message.body ?? message.snippet }
     setCompose(
-      kind === 'reply'
-        ? { title: 'Reply', draft: replyDraft(original, demoIdentity, false) }
-        : { title: 'Forward', draft: forwardDraft(original) },
+      kind === 'forward'
+        ? { title: 'Forward', draft: forwardDraft(original) }
+        : {
+            title: kind === 'reply' ? 'Reply' : 'Reply all',
+            draft: replyDraft(original, demoIdentity, kind === 'reply-all'),
+          },
     )
   }
   const context = selected
@@ -296,7 +303,7 @@ export function App({
         sender: describeSender(selected, profiles),
         onCompose: isLive
           ? undefined
-          : (kind: 'reply' | 'forward') => composeFrom(selected, kind),
+          : (kind: ComposeKind) => composeFrom(selected, kind),
         conversation: isLive
           ? {
               state: thread.state,

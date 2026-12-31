@@ -1,6 +1,6 @@
 # Screen inventory
 
-**S1.** The demo has Compose, Reply and Forward: edit, review, then a simulated result. They disappear when Gmail is connected.
+**S1.** The demo has Compose, Reply, Reply all and Forward: edit, review, then a simulated result. They disappear when Gmail is connected.
 
 **R2.** An open Gmail message has Show conversation: senders and dates, oldest first, with counts for anything left out.
 

@@ -34,7 +34,12 @@ export function InsightsView({
   onOpenHigh: () => void
 }) {
   const [range, setRange] = useState<Range>('all')
-  const stats = useMemo(() => insights(messages, range), [messages, range])
+  // Demo dates are fixed, so only real mail is compared with the clock.
+  const [now] = useState(() => (isLive ? Date.now() : Infinity))
+  const stats = useMemo(
+    () => insights(messages, range, undefined, now),
+    [messages, range, now],
+  )
   const plan = useMemo(
     () => retrievalPlan(messages, stats.profiles),
     [messages, stats.profiles],
@@ -77,6 +82,8 @@ export function InsightsView({
           {stats.from && stats.to
             ? `${day(stats.from)} – ${day(stats.to)}`
             : 'No received messages loaded'}
+          {stats.misdated > 0 &&
+            ` · ${stats.misdated} left out because the date is impossible`}
         </span>
       </div>
       <section className="panel">
