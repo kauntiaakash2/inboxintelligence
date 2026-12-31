@@ -6,6 +6,8 @@ The format follows Keep a Changelog conventions; versions follow semantic versio
 
 ### Security
 
+- The built page has a content security policy that blocks injected scripts and requests to unapproved hosts.
+- Hidden text-direction characters are removed from senders, subjects and attachment names, where they could disguise the text.
 - Updated direct dependencies within their current major versions, plus transitive packages, to clear published advisories. This includes a denial-of-service flaw in parse5, which parses email HTML.
 
 ### Fixed

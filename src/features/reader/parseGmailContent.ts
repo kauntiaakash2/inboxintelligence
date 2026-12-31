@@ -1,3 +1,4 @@
+import { removeDirectionOverrides } from '../../domain/displayText'
 import type {
   MessageContent,
   AttachmentMetadata,
@@ -192,7 +193,8 @@ export function parseGmailContent(
       if (attachments.length >= MIME_LIMITS.attachments)
         throw new ReaderError('oversized')
       attachments.push({
-        filename: part.filename || 'Unnamed attachment',
+        filename:
+          removeDirectionOverrides(part.filename) || 'Unnamed attachment',
         mimeType: part.mime,
         size: part.body.size ?? null,
       })

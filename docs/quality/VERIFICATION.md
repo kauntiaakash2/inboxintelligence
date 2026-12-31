@@ -1,5 +1,14 @@
 # Verification record
 
+## 2026-12-31 — Phase 4E.5 hardening review
+
+Synthetic data only. The [owner acceptance checklist](PHASE_4E_ACCEPTANCE.md) is pending.
+
+- A pattern scan of added lines in all Git history found no API keys, OAuth client secrets, access tokens or private keys. This is not a substitute for a dedicated secret scanner.
+- The built page had no content security policy. It now has one. A browser test on the production build injects inline and remote scripts, a base URL change and an outbound request. All were blocked. Normal use, formatted mail and opt-in images cause no violation.
+- Direction override characters could disguise a subject, sender or attachment name. They are now removed on arrival and when saved rows are read.
+- Limits: `frame-ancestors` needs an HTTP header from the future host. Google sign-in and revocation under the policy were tested only with a fake Google script, so checklist step 9 covers the real one.
+
 ## 2026-12-29 — Phase 4E.4 reader stability and isolation
 
 Branch feat/reader-import-isolation from `main` at d57a6c8, Node 24.24.0. Synthetic intercepted Gmail responses only. No real Gmail access.

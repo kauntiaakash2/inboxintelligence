@@ -3,6 +3,8 @@ import { defineConfig } from '@playwright/test'
 process.env.PLAYWRIGHT_BROWSERS_PATH ??= './.cache/ms-playwright'
 export default defineConfig({
   testDir: './browser-tests',
+  // The policy exists only in the built page. The preview config runs it.
+  testIgnore: '**/security.spec.ts',
   fullyParallel: false,
   workers: 1,
   reporter: 'list',
