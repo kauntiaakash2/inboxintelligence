@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { click, connect, ready, reopen } from './fixtures/importMailbox'
+import { click, connect, gmail, ready, reopen } from './fixtures/importMailbox'
 
 const open = async (page: Page, view: string) =>
   page.getByRole('button', { name: view, exact: true }).first().click()
@@ -116,4 +116,42 @@ test('Insights and the change form fit a phone', async ({ page }) => {
   await page.locator('.mail-row').first().click()
   await form(page).scrollIntoViewIfNeeded()
   expect(await spill('dialog[open]')).toEqual([])
+})
+
+test('a malformed sender address cannot lock the mailbox cache', async ({
+  page,
+}) => {
+  const state = await gmail(page, 2)
+  state.armed = true
+  state.override = (id) =>
+    id === 'm0'
+      ? Promise.resolve({
+          json: {
+            id,
+            internalDate: String(Date.UTC(2026, 10, 1)),
+            labelIds: ['INBOX'],
+            payload: {
+              headers: [
+                { name: 'From', value: 'Odd <bad\u0001name@example.test>' },
+                { name: 'Subject', value: 'Imported message m0' },
+              ],
+            },
+          },
+        })
+      : undefined
+  await page.goto('/app/settings')
+  await connect(page)
+  await click(page, 'Review local storage')
+  await click(page, 'Allow local storage')
+  await expect(page.getByText('0 saved for messages and senders')).toBeVisible()
+  await open(page, 'Inbox explorer')
+  await row(page, 'm0').click()
+  const everyone = form(page).getByRole('button', {
+    name: 'Change all from this sender',
+  })
+  if (await everyone.count()) await everyone.click()
+  await choose(page, 'Finance', 'Change this message')
+  await expect(form(page)).toContainText('saved in this browser')
+  await click(page, 'Close message')
+  await expect(row(page, 'm0')).toContainText('Finance')
 })

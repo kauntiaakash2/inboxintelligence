@@ -1,10 +1,13 @@
 # Verification record
 
+## 2026-12-31 — Post-merge attack review
+
+Synthetic data only. Reading the merged code as an attacker found five defects. Each got a failing test before its fix: a malformed sender address locked the cache, an impossible date blanked Insights, repeated Escape hid a draft, a refresh could exceed the saved limit, and names with joining characters were refused.
+
 ## 2026-12-31 — S1 compose, simulated
 
 - Tests cover header injection, hostile addresses and sender names, Unicode subjects and bodies through an independent decoder, reply-all without yourself or Bcc, thread headers, double clicks and lost answers.
 - Compose makes no network request, stores nothing and is absent in Gmail mode.
-- Reply all is tested in code but has no button, because demo messages have no other recipients.
 - Not built: sending (S2). It needs a new Gmail permission and owner approval.
 
 ## 2026-12-31 — R2 conversation reader

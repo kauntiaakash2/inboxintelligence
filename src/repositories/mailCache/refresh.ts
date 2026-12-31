@@ -73,8 +73,11 @@ export function plan(a: Account, saved: ReadonlyMap<string, Known>, b: Batch) {
   }
   if (rows.size > j.limit) {
     const oldest = [...rows]
-      .filter(([, r]) => r.internalMs !== null)
-      .sort((x, y) => (x[1].internalMs ?? 0) - (y[1].internalMs ?? 0))
+      // Unreadable rows have no date. They go last, only to keep the limit.
+      .sort(
+        (x, y) =>
+          (x[1].internalMs ?? Infinity) - (y[1].internalMs ?? Infinity) || 0,
+      )
       .slice(0, rows.size - j.limit)
     for (const [message] of oldest) {
       rows.delete(message)

@@ -7,6 +7,7 @@ import { formatDate } from './formatDate'
 import { CorrectionForm, type CorrectionProps } from './CorrectionForm'
 import { ConversationPanel, type ConversationProps } from './ConversationPanel'
 import type { describeSender } from '../patterns/senderPatterns'
+export type ComposeKind = 'reply' | 'reply-all' | 'forward'
 export interface MessageContentProps {
   message: ClassifiedMessage
   onClose: () => void
@@ -20,7 +21,7 @@ export interface MessageContentProps {
   correction?: CorrectionProps
   conversation?: ConversationProps
   /** Demo only. */
-  onCompose?: (kind: 'reply' | 'forward') => void
+  onCompose?: (kind: ComposeKind) => void
 }
 export function MessageContent({
   message,
@@ -83,6 +84,11 @@ export function MessageContent({
           <button className="button" onClick={() => onCompose('reply')}>
             Reply
           </button>
+          {/.+@.+@/s.test(`${message.to ?? ''} ${message.cc ?? ''}`) && (
+            <button className="button" onClick={() => onCompose('reply-all')}>
+              Reply all
+            </button>
+          )}
           <button className="button" onClick={() => onCompose('forward')}>
             Forward
           </button>

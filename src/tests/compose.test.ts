@@ -227,3 +227,21 @@ describe('sending, simulated', () => {
     expect(attempt.state).toBe('unknown')
   })
 })
+it('keeps the joining characters some names are spelled with', () => {
+  const name = 'علی\u200cرضا क्\u200dष'
+  const text = `${name} <a@example.test>`
+  expect(parseRecipients(text)).toEqual({
+    ok: [{ name, address: 'a@example.test' }],
+    bad: [],
+  })
+  expect(
+    parseRecipients(
+      replyDraft(
+        { ...original, sender: { name, address: 'a@example.test' } },
+        me,
+        false,
+      ).to,
+    ).ok[0]?.name,
+  ).toBe(name)
+  expect(parseRecipients('a\u200c@example.test').bad).toHaveLength(1)
+})

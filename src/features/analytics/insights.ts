@@ -5,19 +5,23 @@ import { summarize } from './summarize'
 export const ranges = [7, 30, 90, 'all'] as const
 export type Range = (typeof ranges)[number]
 const dayMs = 86400000
+const latest = Date.UTC(9999, 0, 1)
 const maxBars = 31
+const earliest = Date.UTC(1990, 0, 1)
 const ordinal = (day: string) => Date.parse(day + 'T00:00:00Z') / dayMs
 const dayOf = (value: number) =>
   new Date(value * dayMs).toISOString().slice(0, 10)
 
 /**
  * Counts for loaded mail only. A range ends at the newest loaded message, so
- * an older sample is not reported as an empty month.
+ * an older sample is not reported as an empty month. Dates before 1990 or more
+ * than a day after `now` are left out, so one bad date cannot move the range.
  */
 export function insights(
   messages: readonly ClassifiedMessage[],
   range: Range,
   timeZone?: string,
+  now = Infinity,
 ) {
   // en-CA writes dates as YYYY-MM-DD.
   const format = new Intl.DateTimeFormat('en-CA', {
@@ -26,7 +30,11 @@ export function insights(
     month: '2-digit',
     day: '2-digit',
   })
-  const dated = messages.map((message) => ({
+  const plausible = messages.filter(({ receivedAt }) => {
+    const time = Date.parse(receivedAt)
+    return time >= earliest && time <= Math.min(now + dayMs, latest)
+  })
+  const dated = plausible.map((message) => ({
     message,
     day: ordinal(format.format(new Date(message.receivedAt))),
   }))
@@ -69,6 +77,7 @@ export function insights(
   return {
     ...summarize(selected),
     loaded: messages.length,
+    misdated: messages.length - plausible.length,
     from: span ? dayOf(start) : null,
     to: span ? dayOf(end) : null,
     bars,

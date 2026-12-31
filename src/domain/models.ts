@@ -29,6 +29,9 @@ export interface EmailMessage {
   labels: string[]
   unread: boolean
   body?: string
+  /** Demo mail only. Gmail recipients stay in the reader. */
+  to?: string
+  cc?: string
 }
 export interface ClassificationResult {
   category: EmailCategory

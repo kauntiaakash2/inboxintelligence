@@ -24,7 +24,9 @@ export function validateMessages(input: unknown): EmailMessage[] {
       typeof item.sender.address !== 'string' ||
       (item.sender.address !== '' &&
         !/^[^@\s]+@[^@\s]+$/.test(item.sender.address)) ||
-      (item.body !== undefined && typeof item.body !== 'string')
+      [item.body, item.to, item.cc].some(
+        (text) => text !== undefined && typeof text !== 'string',
+      )
     )
       throw new Error('Invalid or duplicate message data')
     ids.add(item.id)

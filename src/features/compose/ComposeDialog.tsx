@@ -66,10 +66,11 @@ export function ComposeDialog({
     if (review) heading.current?.focus()
   }, [review])
   function close() {
-    if (state === 'sending') return
+    if (state === 'sending') return false
     if (unfinished && !window.confirm('Discard this draft? It is not saved.'))
-      return
+      return false
     onClose()
+    return true
   }
   function edit() {
     attempt.current = null
@@ -111,6 +112,12 @@ export function ComposeDialog({
       ref={dialog}
       className="message-dialog compose"
       aria-labelledby="compose-title"
+      onClose={() => {
+        // The browser can close a dialog despite preventDefault, for example
+        // after Escape is pressed twice. Bring an unfinished draft back.
+        if (dialog.current && !dialog.current.open && !close())
+          dialog.current?.showModal()
+      }}
       onCancel={(event) => {
         event.preventDefault()
         close()
@@ -158,7 +165,7 @@ export function ComposeDialog({
             <button className="button" type="submit">
               Review
             </button>
-            <button className="button" type="button" onClick={close}>
+            <button className="button" type="button" onClick={() => close()}>
               Close draft
             </button>
           </div>
@@ -234,7 +241,7 @@ export function ComposeDialog({
             <button
               className="button"
               disabled={state === 'sending'}
-              onClick={close}
+              onClick={() => close()}
             >
               Close draft
             </button>
