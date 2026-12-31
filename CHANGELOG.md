@@ -6,6 +6,7 @@ The format follows Keep a Changelog conventions; versions follow semantic versio
 
 ### Security
 
+- Builds include host headers that stop other sites from framing the app.
 - The built page has a content security policy that blocks injected scripts and requests to unapproved hosts.
 - Hidden text-direction characters are removed from senders, subjects and attachment names, where they could disguise the text.
 - Updated direct dependencies within their current major versions, plus transitive packages, to clear published advisories. This includes a denial-of-service flaw in parse5, which parses email HTML.
@@ -29,6 +30,7 @@ The format follows Keep a Changelog conventions; versions follow semantic versio
 
 ### Added
 
+- Settings and instructions for a private Cloudflare deployment. Nothing is deployed.
 - Optional sending from a connected Gmail account, off by default. It asks for a separate permission, checks that it is for the same account, sends one reviewed message at a time and never retries by itself. Tested with fakes only.
 - Demo-only compose, reply, reply all and forward with a review step and simulated results. It cannot send email.
 - Show conversation lists the other messages in a thread after a click, including ones outside the loaded set. It reads details only, and each message's content is requested when you open it.

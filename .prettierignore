@@ -3,5 +3,6 @@ dist
 coverage
 output
 .cache
+.wrangler
 package-lock.json
 *.tsbuildinfo

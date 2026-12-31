@@ -1,5 +1,7 @@
 # Proposed deployment — no deployment performed
 
+**2026-12-31:** the owner chose Cloudflare. The setup is ready and nothing is deployed. Follow [Private deployment on Cloudflare](CLOUDFLARE.md).
+
 Build `npm run build`; the output is static `dist/` assets. A future owner-approved Cloudflare Pages or equivalent static host can serve them over HTTPS without an always-on backend or paid database. Hosting free-tier eligibility and limits must be verified when deployment is requested; the ₹0–₹300/month target is not a guaranteed price quote. No cloud account, project, billing, DNS or deployment workflow has been created.
 
 Before deployment: choose license and reporting channel, review dependency notices/audit, test production bundle, configure security headers/CSP against actual dynamic styles, verify no source credentials, then approve a preview environment. The design milestone adds /app, /app/inbox, /app/overview, /app/analytics and /app/settings. Configure the static host to serve index.html for client routes while preserving real asset responses; verify direct loads/reloads and unknown-route status behavior. Vite dev/preview provides a local fallback, not a deployed-host guarantee. Public variables are compiled at build time; client secrets never belong in frontend environment variables.

@@ -1,7 +1,7 @@
 // Added to the built page only. The development server needs inline modules.
 // The isolated email frame inherits this policy, so it needs inline styles and
 // https images here. Its own stricter policy blocks images until you allow them.
-// frame-ancestors works only as an HTTP header, so the host must send that one.
+// frame-ancestors works only as an HTTP header. See hostingHeaders.ts.
 export const contentSecurityPolicy = [
   "default-src 'none'",
   "script-src 'self' https://accounts.google.com/gsi/client",
