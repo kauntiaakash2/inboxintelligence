@@ -24,7 +24,7 @@ By default, Gmail data stays in the page session. Nothing about your mailbox is 
 
 **What is saved.** Turning storage on saves a consent record in this browser: a digest derived from your Gmail address, consent and expiry dates, your import limit and import progress. The digest is not reversible by design, but someone who guesses your address can confirm it. Turning storage on does not import anything.
 
-**Importing.** Choosing **Start import** saves message IDs, sender names and addresses, subjects, dates, supported labels, and import progress including pagination tokens. It covers your newest messages up to the limit you chose, at most 5,000, and skips Spam and Trash. Subjects can reveal sensitive information. Snippets, recipients, bodies, attachments, OAuth credentials, diagnostic records and inferred profiles are never saved.
+**Importing.** Choosing **Start import** saves message IDs, sender names and addresses, subjects, dates, supported labels, import progress including pagination tokens, and Gmail’s change marker, which lets later checks ask only for changes. It covers your newest messages up to the limit you chose, at most 5,000, and skips Spam and Trash. Subjects can reveal sensitive information. Snippets, recipients, bodies, attachments, OAuth credentials, diagnostic records and inferred profiles are never saved.
 
 An import runs only while the page is open. Leaving the page or going offline pauses it, and nothing resumes until you choose **Resume import**. **Cancel import** stops for good and keeps the messages already saved. Use the deletion controls below to remove them.
 

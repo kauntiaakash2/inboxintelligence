@@ -1,5 +1,13 @@
 # Verification record
 
+## 2026-12-31 — Phase 4F incremental refresh
+
+Synthetic data only.
+
+- 150 seeded random mailboxes, each with four rounds of additions, deletions, label changes, expired history, crashes and outages. After the last refresh, saved mail matched the mailbox every time. Deliberately breaking the handling of restored mail made this test fail. Breaking the gap rule did not, so that rule has its own test, which does fail when broken.
+- Chromium tests cover minimal requests, a reload in the middle, an expired history, a cache cleared from another tab and a lost connection.
+- Not verified: real Gmail history retention, timing and quota.
+
 ## 2026-12-31 — Phase 4E.5 hardening review
 
 Synthetic data only. The [owner acceptance checklist](PHASE_4E_ACCEPTANCE.md) is pending.

@@ -2,6 +2,7 @@ import type { ClassifiedMessage } from '../domain/models'
 import { classify } from '../features/classification/classify'
 import type { GmailCacheBridge } from '../repositories/gmailCacheBridge'
 import { hydrateMetadata } from '../repositories/gmailMetadata'
+import { when } from './describeRefresh'
 import type { Restored } from './restoreInbox'
 
 export type ImportRunner = Pick<
@@ -68,13 +69,6 @@ export async function importMessages(
   }
 }
 
-const when = (value: number) =>
-  new Date(value).toLocaleString('en-GB', {
-    day: 'numeric',
-    month: 'short',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
 const restart =
   'Choose Clear current cache, then allow storage again to start over.'
 

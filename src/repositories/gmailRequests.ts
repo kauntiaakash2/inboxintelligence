@@ -5,7 +5,8 @@ import {
 import { GmailError } from '../services/gmailErrors'
 import { boundedJson } from '../services/boundedJson'
 import { normalizeGmailMetadata, projectMetadata } from './gmailMetadata'
-import { id, sized } from './mailCache/contracts'
+import { historyId, id, sized } from './mailCache/contracts'
+import { parseHistory, type HistoryPage } from './gmailHistory'
 
 export interface RequestOptions {
   authorization: Pick<
@@ -38,7 +39,7 @@ export function retryDelay(
   return Math.max(1000 * 2 ** (attempts - 1) + 250 * jitter, error.retryAfterMs)
 }
 
-function validToken(token: unknown): token is string {
+export function validToken(token: unknown): token is string {
   return (
     sized(token, 4096) &&
     !/[\p{Cc}]/u.test(token) &&
@@ -170,20 +171,21 @@ export class GmailRequests {
   check() {
     this.#token()
   }
-  async #request(params: URLSearchParams, message?: string) {
+  async #request(
+    params: URLSearchParams,
+    path: string,
+    limit: number,
+    count?: 'list' | 'metadata',
+  ) {
     const token = this.#token()
     const timeout = AbortSignal.timeout(this.options.timeout ?? 15000)
     const signal = AbortSignal.any([this.options.signal, timeout])
     const send = this.options.fetch ?? fetch
-    const path = message ? '/' + message : ''
     try {
-      if (message) this.#gets++
-      else this.#lists++
+      if (count === 'metadata') this.#gets++
+      if (count === 'list') this.#lists++
       const response = await send(
-        'https://gmail.googleapis.com/gmail/v1/users/me/messages' +
-          path +
-          '?' +
-          params,
+        'https://gmail.googleapis.com/gmail/v1/users/me/' + path + '?' + params,
         {
           method: 'GET',
           headers: { Authorization: 'Bearer ' + token },
@@ -214,7 +216,7 @@ export class GmailRequests {
       const raw = await boundedJson(
         response,
         signal,
-        message ? 262144 : 65536,
+        limit,
         (code) => new GmailError(code),
       )
       this.check()
@@ -243,11 +245,43 @@ export class GmailRequests {
       fields: 'messages/id,nextPageToken',
     })
     if (cursor !== undefined) params.set('pageToken', cursor)
-    const raw = await this.#request(params)
+    const raw = await this.#request(params, 'messages', 65536, 'list')
     this.check()
     const result = parsePage(raw, size, cursor)
     this.check()
     return result
+  }
+  /** The mailbox's current change marker. */
+  async position() {
+    const params = new URLSearchParams({ fields: 'historyId' })
+    const raw = await this.#request(params, 'profile', 4096)
+    if (
+      !isRecord(raw) ||
+      Object.keys(raw).length !== 1 ||
+      !historyId(raw.historyId)
+    )
+      throw new GmailError('malformed')
+    return raw.historyId
+  }
+  /** Changes after a marker. A 404 means Gmail no longer keeps that far back. */
+  async historyPage(start: string, cursor?: string): Promise<HistoryPage> {
+    if (!historyId(start) || (cursor !== undefined && !validToken(cursor)))
+      throw new GmailError('malformed')
+    const params = new URLSearchParams({
+      startHistoryId: start,
+      maxResults: '100',
+      fields:
+        'historyId,nextPageToken,history(id,messagesAdded/message/id,messagesDeleted/message/id,labelsAdded/message/id,labelsRemoved(message/id,labelIds))',
+    })
+    if (cursor !== undefined) params.set('pageToken', cursor)
+    const page = parseHistory(
+      await this.#request(params, 'history', 1048576),
+      validToken,
+    )
+    if (page.next !== null && page.next === cursor)
+      throw new GmailError('repeated_cursor')
+    this.check()
+    return page
   }
   async #metadata(message: string, session: boolean) {
     if (!id(message)) throw new GmailError('malformed')
@@ -259,7 +293,12 @@ export class GmailRequests {
       ? ['From', 'Subject', 'Date']
       : ['From', 'Subject'])
       params.append('metadataHeaders', header)
-    const raw = await this.#request(params, message)
+    const raw = await this.#request(
+      params,
+      'messages/' + message,
+      262144,
+      'metadata',
+    )
     this.check()
     const result = normalizeGmailMetadata(raw, message)
     this.check()

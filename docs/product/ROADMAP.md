@@ -24,7 +24,7 @@ Each step requires the preceding review. The 4A design is approved. 4B is commit
 | 4C   | Profile verification, bounded discovery and ingestion behind explicit consent     | Intercepted GETs only, page selection committed first, four-worker bound                                |
 | 4D   | Resume, takeover, failure retry and deduplication                                 | Deterministic fault injection and two-tab replay without gaps                                           |
 | 4E   | Cached workspace and controls                                                     | Authorized progressive search, stale indicators, reader and keyboard regression checks                  |
-| 4F   | Performance and observability                                                     | Reproducible 5,000-row measurements and content-free audit                                              |
+| 4F   | Incremental refresh. Implemented with synthetic data                              | Additions, label changes, deletions, expired history, crashes and concurrent tabs                       |
 | 4G   | Security review and owner acceptance                                              | Review storage and network evidence, then separately authorized owner checks before release             |
 
 ## Prior decision — Phase 3B

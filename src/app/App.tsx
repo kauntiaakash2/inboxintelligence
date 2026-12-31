@@ -116,16 +116,20 @@ export function App({
       }),
   )
   const mailbox = useMailbox(emailRepository, authorization)
-  const { isLive, refresh, clearLive } = mailbox
+  const { isLive, clearLive } = mailbox
   const clearPrivate = useRef(() => {})
   const cache = useMailboxCache(authorization, () => clearPrivate.current())
   const restored = isLive ? cache.restored : null
+  const refresh = () => {
+    cache.forgetRefreshed()
+    mailbox.refresh()
+  }
   const messages = useMemo(
     () =>
       restored
-        ? mergeMessages(mailbox.messages, restored.messages)
+        ? mergeMessages(mailbox.messages, restored.messages, cache.refreshed)
         : mailbox.messages,
-    [mailbox.messages, restored],
+    [mailbox.messages, restored, cache.refreshed],
   )
   // Saved mail is usable while the live sample loads or after it fails.
   const status = restored?.messages.length ? 'ready' : mailbox.status

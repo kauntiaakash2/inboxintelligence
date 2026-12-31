@@ -2,7 +2,7 @@ import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import type { Plugin } from 'vite'
-import { contentSecurityPolicy } from './src/services/contentSecurityPolicy'
+import { contentSecurityPolicy } from './src/services/contentSecurityPolicy.ts'
 const securityPolicy: Plugin = {
   name: 'content-security-policy',
   apply: 'build',

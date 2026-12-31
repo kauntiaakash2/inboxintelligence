@@ -14,7 +14,10 @@ import {
   windowMs,
   type Account,
   type Entry,
+  type History,
+  historyId,
 } from './contracts'
+import { known, plan, type Batch, type Known } from './refresh'
 import {
   connect,
   databaseName,
@@ -77,7 +80,7 @@ type Binding = {
   continuity: boolean
 }
 export type Permit = Readonly<{ kind: 'intent' | 'handle' }>
-type Fence = { jobId: string; runId: string }
+type Fence = { jobId: string; runId: string | null }
 type Reservation = { id: string; attempt: number }
 export interface Writer {
   status(): Pick<
@@ -98,14 +101,26 @@ export interface Writer {
     indexed: number
     failed: number
     retryable: number
+    history: History | null
   }
   pageFailure(policy: Gate | 'restart'): Promise<void>
   pending(): Promise<string[]>
   reservePage(): Promise<string | null>
-  page(ids: string[], next: string | null): Promise<void>
+  /** The baseline is the change marker read before the first listing. */
+  page(ids: string[], next: string | null, baseline?: string): Promise<void>
   reserve(ids: string[]): Promise<Reservation[]>
   commit(results: Outcome[], policy?: Gate): Promise<void>
   pause(policy?: Gate): Promise<void>
+}
+
+export interface Refresher {
+  history: History | null
+  limit: number
+  rows(): ReadonlyMap<string, Known>
+  /** Saves every change and the marker together, or nothing. */
+  save(
+    batch: Batch,
+  ): Promise<{ added: number; updated: number; removed: number }>
 }
 
 // The composition root supplies a trusted session resolver. No UI or live
@@ -631,6 +646,7 @@ export class MailCache {
           return {
             queue,
             job: j,
+            history: a.history ?? null,
             retryable: stats.retryable,
             runId: j.runId,
             jobId: j.jobId,
@@ -648,10 +664,79 @@ export class MailCache {
       },
     )
   }
+  /** Holds the same exclusive lock as an import. */
+  async withRefresher<T>(p: Permit, work: (r: Refresher) => Promise<T>) {
+    const b = this.#binding(p)
+    return navigator.locks.request(
+      databaseName + '/' + b.key,
+      { ifAvailable: true },
+      async (lock) => {
+        ensure(lock, 'busy')
+        const start = await this.#access(p, false, async (s, a) => {
+          const { rows } = await snapshot(s, a)
+          ensure(a.job.state.startsWith('completed'))
+          return {
+            rows: new Map(rows.map((row) => [row.id, known(row)])),
+            history: a.history ?? null,
+            limit: a.job.limit,
+            jobId: a.job.jobId,
+          }
+        })
+        let rows: ReadonlyMap<string, Known> = start.rows
+        let held = true
+        const refresher: Refresher = {
+          history: start.history,
+          limit: start.limit,
+          rows: () => rows,
+          save: async (batch) => {
+            ensure(held, 'stale')
+            const result = await this.#access(
+              p,
+              true,
+              async (s, a) => {
+                ensure(held && a.job.state.startsWith('completed'), 'stale')
+                const next = plan(a, rows, batch)
+                await Promise.all([
+                  ...[...next.deletes].map((message) =>
+                    request(s.entries.delete([a.key, message])),
+                  ),
+                  ...[...next.writes.values()].map((row) =>
+                    request(s.entries.put(row)),
+                  ),
+                ])
+                const failed = [...next.rows.values()].some(
+                  (row) => row.internalMs === null,
+                )
+                a.job.state = failed ? 'completedWithFailures' : 'completed'
+                if (!failed) {
+                  a.job.reason = null
+                  a.job.retryAfterMs = null
+                }
+                return next
+              },
+              { jobId: start.jobId, runId: null },
+              false,
+            )
+            rows = result.rows
+            refresher.history = batch.history
+            // Same rule as an import: this exclusive writer supplied the rows.
+            if (result.writes.size) this.#binding(p).emptyOnly = false
+            return result.counts
+          },
+        }
+        try {
+          return await work(refresher)
+        } finally {
+          held = false
+        }
+      },
+    )
+  }
   #writer(
     p: Permit,
     f: Fence & {
       job: Job
+      history: History | null
       retryable: number
       pending: number
       failed: number
@@ -680,11 +765,12 @@ export class MailCache {
           ensure(held, 'stale')
           const value = await fn(s, a)
           ensure(held, 'stale')
-          return { value, job: a.job }
+          return { value, job: a.job, history: a.history ?? null }
         },
         f,
       )
       f.job = result.job
+      f.history = result.history
       return result.value
     }
     const api: Writer = {
@@ -714,6 +800,7 @@ export class MailCache {
           state,
           restarts,
           updatedAt,
+          history: f.history,
           discovered: selectedCount,
           pending: f.pending,
           failed: f.failed,
@@ -755,18 +842,29 @@ export class MailCache {
           list = { cursor }
           return cursor
         }),
-      page: (ids, next) =>
+      page: (ids, next, baseline) =>
         serial(async () => {
           ensure(
             list && Array.isArray(ids) && (next === null || sized(next, 4096)),
           )
-          ensure(ids.length <= 100)
+          ensure(
+            ids.length <= 100 &&
+              (baseline === undefined || historyId(baseline)),
+          )
           const input = [...ids]
           const hash = next === null ? null : await sha(next)
           f.queue = await update(async (s, a) => {
             ensure(list && list.cursor === a.job.cursor, 'stale')
             const keys = await request(s.entries.getAllKeys(range(a.key), 5001))
             ensure(keys.length === a.job.selectedCount)
+            if (baseline && !a.history && !keys.length)
+              a.history = {
+                id: baseline,
+                state: 'ready',
+                since: null,
+                checkedAt: null,
+                retryAfterMs: null,
+              }
             const known = new Set(
               keys.map((k) => {
                 ensure(Array.isArray(k) && id(k[1]))

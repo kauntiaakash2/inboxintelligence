@@ -1,5 +1,7 @@
 # Screen inventory
 
+**Phase 4F.** After an import finishes, the Gmail import section adds a last-checked line and Check for changes. It becomes Stop checking while running, or Run full recheck when Gmail's history has expired.
+
 **Phase 4E.4.** No new screen. An open message stays as it is while an import adds others. Moving to another view, locking or disconnecting closes a Gmail message, and it opens again only when chosen. Demo messages still return with Back.
 
 **Phase 4E.3.** With storage unlocked, Settings shows a Gmail import section: state, saved, pending, failed and found counts, last activity or finish time, and one main action (start, pause, resume or retry) plus cancel. Inbox and Insights update during an import.

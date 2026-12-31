@@ -15,6 +15,7 @@ import {
 } from '../repositories/gmailCacheBridge'
 import { CacheError } from '../repositories/mailCache/contracts'
 import { databaseName } from '../repositories/mailCache/database'
+import { refreshNotice } from '../services/describeRefresh'
 import { importMessages } from '../services/importMessages'
 import { restoreInbox, type Restored } from '../services/restoreInbox'
 
@@ -68,12 +69,14 @@ export function useMailboxCache(
   const [suspended, setSuspended] = useState(false)
   const latest = useRef<Restored | null>(null)
   const importer = useRef<AbortController | null>(null)
-  const [importing, setImporting] = useState(false)
+  const [working, setWorking] = useState<'import' | 'refresh' | null>(null)
+  // Live copies of these messages are older than the saved ones.
+  const [refreshed, setRefreshed] = useState<ReadonlySet<string>>(new Set())
   // Stops reporting too. pauseImport only asks the current run to finish.
   const abandonImport = useCallback(() => {
     importer.current?.abort()
     importer.current = null
-    setImporting(false)
+    setWorking(null)
   }, [])
   const reset = useCallback(
     (message: string) => {
@@ -87,6 +90,7 @@ export function useMailboxCache(
       setChecking(false)
       setStatus(null)
       setRestored(null)
+      setRefreshed(new Set())
       setSuspended(false)
       setNotice(message)
     },
@@ -186,7 +190,7 @@ export function useMailboxCache(
     const offline = () => {
       if (!importer.current) return
       importer.current.abort()
-      setNotice('You are offline. Import paused.')
+      setNotice('You are offline. Gmail requests paused.')
     }
     window.addEventListener('pagehide', leave)
     window.addEventListener('offline', offline)
@@ -264,7 +268,7 @@ export function useMailboxCache(
     const run = new AbortController()
     importer.current = run
     const current = () => importer.current === run && active.current === view
-    setImporting(true)
+    setWorking('import')
     setNotice('')
     try {
       const result = await importMessages(view, base, {
@@ -296,7 +300,61 @@ export function useMailboxCache(
     } finally {
       if (importer.current === run) {
         importer.current = null
-        setImporting(false)
+        setWorking(null)
+      }
+    }
+  }
+
+  /** Applies Gmail's changes to saved mail, then shows what was saved. */
+  async function checkChanges(recheck = false) {
+    const view = active.current
+    if (!view || !latest.current?.complete || busy || checking) return
+    if (importer.current) return
+    if (!navigator.onLine) {
+      setNotice('You are offline. Reconnect to check for changes.')
+      return
+    }
+    const run = new AbortController()
+    importer.current = run
+    const current = () => importer.current === run && active.current === view
+    setWorking('refresh')
+    setNotice('')
+    try {
+      let touched: string[] | null = null
+      try {
+        const result = await view.refresh({ signal: run.signal, recheck })
+        if (!current()) return
+        touched = result.touched
+        setNotice(refreshNotice(result))
+      } catch (error) {
+        if (!current()) return
+        const code = error instanceof CacheError ? error.code : null
+        if (code === 'busy' || code === 'quota')
+          setNotice(
+            code === 'busy'
+              ? 'Another tab is using this mailbox cache. Try again when it stops.'
+              : 'Browser storage is full. Saved messages were kept.',
+          )
+        else if (!run.signal.aborted) throw error
+        else if (navigator.onLine)
+          setNotice('Check stopped. Changes already applied were kept.')
+      }
+      const signal = operation.current?.signal
+      if (!signal) return
+      await restoreInbox(view, signal, (value) => {
+        if (!value.complete || !current()) return
+        show(value)
+        if (touched?.length) {
+          const ids = touched
+          setRefreshed((old) => new Set([...old, ...ids]))
+        }
+      })
+    } catch (error) {
+      if (current()) fail(error)
+    } finally {
+      if (importer.current === run) {
+        importer.current = null
+        setWorking(null)
       }
     }
   }
@@ -413,7 +471,12 @@ export function useMailboxCache(
     notice,
     busy: busy || checking,
     perform,
-    importing,
+    importing: working === 'import',
+    refreshing: working === 'refresh',
+    refreshed,
+    checkChanges,
+    /** Call when the live sample reloads, because it is newest again. */
+    forgetRefreshed: () => setRefreshed(new Set()),
     startImport,
     pauseImport,
     cancelImport,

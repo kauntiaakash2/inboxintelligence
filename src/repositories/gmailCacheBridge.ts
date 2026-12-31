@@ -1,6 +1,7 @@
 import type { GmailAuthorization } from '../services/gmailAuthorization'
 import { GmailIdentity, IdentityError } from '../services/gmailIdentity'
 import { synchronize, type SyncOptions } from './historicalSync'
+import { refreshHistory } from './refreshHistory'
 import { MailCache } from './mailCache/repository'
 
 export class EnrollmentError extends Error {
@@ -156,6 +157,13 @@ export class GmailCacheBridge {
               authorization: this.authorization,
               signal: AbortSignal.any([lifetime, cancellation.signal]),
             },
+            options,
+          ),
+        refresh: (options: { signal: AbortSignal; recheck?: boolean }) =>
+          refreshHistory(
+            store,
+            handle,
+            { authorization: this.authorization, signal: lifetime },
             options,
           ),
         cancel: async () => {

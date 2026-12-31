@@ -16,7 +16,9 @@ After an import ends, or is refused because another tab holds the writer, `recon
 
 4E.4 is implemented. An open message is keyed by its ID and mailbox session, so rows added by an import neither refetch nor rebuild it. The app forgets a live selection as soon as its message leaves the screen, whether through a view change, a lock or an invalidated cache. Without that, a returning row would reopen and send a FULL request without a click. Demo selections survive a view change because they need no request. Import or restoration errors that mean the cache was replaced or removed clear live mail, reader, search and filters, as a received broadcast does.
 
-Integrated acceptance (4E.5) remains open. The steps below are the original plan for all of 4E.
+4F is implemented with synthetic data: "Check for changes" applies additions, label changes and deletions from Gmail's change history. See [ADR 0013](ADR/0013-incremental-refresh.md). The saved limit is the newest continuous set, so `cap` no longer implies that the count equals the limit.
+
+Integrated acceptance (4E.5) still needs the owner's real-Gmail test. The steps below are the original plan for all of 4E.
 
 ### Phase 4E original plan
 
