@@ -12,7 +12,8 @@ export const categories = [
   'Uncategorized',
 ] as const
 export type EmailCategory = (typeof categories)[number]
-export type Priority = 'High' | 'Medium' | 'Low'
+export const priorities = ['High', 'Medium', 'Low'] as const
+export type Priority = (typeof priorities)[number]
 export interface EmailSender {
   id: string
   name: string
@@ -37,6 +38,12 @@ export interface ClassificationResult {
   priority: Priority
   priorityScore: number
   novel: boolean
+  /** Set when the person changed the rule's answer. */
+  corrected?: {
+    target: 'message' | 'sender'
+    from: EmailCategory
+    fromPriority: Priority
+  }
 }
 export interface ClassifiedMessage extends EmailMessage {
   classification: ClassificationResult
@@ -48,35 +55,6 @@ export interface ClassificationRule {
   senderDomain?: string
   label?: string
   priority: Priority
-}
-export interface SenderPattern {
-  senderId: string
-  category: EmailCategory
-  count: number
-  lastSeenAt: string
-  version: number
-}
-export interface UserCorrection {
-  id: string
-  messageId: string
-  previous: EmailCategory
-  corrected: EmailCategory
-  timestamp: string
-}
-export interface SyncCheckpoint {
-  accountId: string
-  historyId?: string
-  pageToken?: string
-  updatedAt: string
-  schemaVersion: number
-}
-export interface SyncJob {
-  id: string
-  status: 'idle' | 'running' | 'completed' | 'failed'
-  startedAt: string
-  completedAt?: string
-  indexed: number
-  failed: number
 }
 export const metricNames = [
   'message_indexed',

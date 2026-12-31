@@ -192,7 +192,9 @@ test('going offline pauses without failing messages', async ({
   await click(page, 'Start import')
   await expect(saved(page)).not.toHaveText('0')
   await context.setOffline(true)
-  await expect(page.getByText('You are offline. Import paused.')).toBeVisible()
+  await expect(
+    page.getByText('You are offline. Gmail requests paused.'),
+  ).toBeVisible()
   await expect(panel(page)).toContainText('Import paused')
   await expect(panel(page).locator('dd').nth(2)).toHaveText('0')
   await context.setOffline(false)

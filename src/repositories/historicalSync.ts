@@ -154,6 +154,7 @@ export async function synchronize(
       failed,
       retryable,
       updatedAt,
+      history,
     } = s
     return {
       limit,
@@ -171,9 +172,13 @@ export async function synchronize(
       failed,
       retryable,
       updatedAt,
+      history,
     }
   }
-  if (before.retryAfterMs && before.retryAfterMs > clock.now())
+  if (
+    Math.max(before.retryAfterMs ?? 0, before.history?.retryAfterMs ?? 0) >
+    clock.now()
+  )
     return publish(statusOf(before))
   if (
     before.state === 'cancelled' ||
@@ -183,20 +188,32 @@ export async function synchronize(
       (before.reason === 'budget' || before.reason === 'invalidPage'))
   )
     return publish(statusOf(before))
+  // Read before the first listing, so later refreshes replay every change made
+  // during the import. Without one, the first refresh asks for a full recheck.
+  let baseline: string | undefined
+  async function mark() {
+    try {
+      baseline = await client.position()
+    } catch (error) {
+      if (!(error instanceof GmailError) || error.code !== 'malformed')
+        throw error
+    }
+  }
   async function discover(w: Writer) {
     const cursor = await storage(w.reservePage)
-    const { limit, discovered, listAttempts, restarts } = w.status()
+    const { limit, discovered, listAttempts, restarts, history } = w.status()
     client.check()
     const t = performance.now()
     if (listAttempts > 1) metrics.retries++
     try {
+      if (!history && !baseline && !discovered && cursor === null) await mark()
       const page = await client.listPage(
         Math.min(100, limit - discovered),
         cursor ?? undefined,
       )
       metrics.discoveryMs += performance.now() - t
       client.check()
-      await storage(() => w.page(page.ids, page.next))
+      await storage(() => w.page(page.ids, page.next, baseline))
     } catch (error) {
       if (error instanceof CacheError && error.code === 'invalid') {
         await storage(() => w.pageFailure({ stop: 'invalidPage', until: null }))

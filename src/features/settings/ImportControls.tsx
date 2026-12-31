@@ -1,4 +1,5 @@
 import type { useMailboxCache } from '../../hooks/useMailboxCache'
+import { describeRefresh } from '../../services/describeRefresh'
 import { describeImport } from '../../services/importMessages'
 
 const labels = {
@@ -13,10 +14,11 @@ export function ImportControls({
 }: {
   cache: ReturnType<typeof useMailboxCache>
 }) {
-  const { restored, importing, busy } = cache
+  const { restored, importing, refreshing, busy } = cache
   const job = restored?.coverage
   if (!job) return null
   const { action, cancel, text } = describeImport(job, importing)
+  const changes = describeRefresh(job)
   const finished = /^(completed|cancelled)/.test(job.state)
   function run() {
     if (action === 'pause') cache.pauseImport()
@@ -25,7 +27,10 @@ export function ImportControls({
   return (
     <div className="import-controls" role="group" aria-label="Gmail import">
       <h3>Gmail import</h3>
-      <p role="status">{text}</p>
+      <p role="status">
+        {refreshing ? 'Checking Gmail for changes. Keep this page open.' : text}
+      </p>
+      {changes && !refreshing && <p>{changes.text}</p>}
       <dl>
         <div>
           <dt>Saved</dt>
@@ -62,10 +67,27 @@ export function ImportControls({
         </p>
       )}
       <div className="cache-actions">
+        {changes && (
+          <button
+            className="button"
+            disabled={busy || importing || !restored.complete}
+            onClick={() =>
+              refreshing
+                ? cache.pauseImport()
+                : void cache.checkChanges(changes.recheck)
+            }
+          >
+            {refreshing
+              ? 'Stop checking'
+              : changes.recheck
+                ? 'Run full recheck'
+                : 'Check for changes'}
+          </button>
+        )}
         {action && (
           <button
             className="button"
-            disabled={busy || (!importing && !restored.complete)}
+            disabled={busy || refreshing || (!importing && !restored.complete)}
             onClick={run}
           >
             {labels[action]}

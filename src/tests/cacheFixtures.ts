@@ -46,6 +46,7 @@ export function cacheSummary(
     limit: 5000,
     reservations: indexed,
     updatedAt: newest,
+    history: null,
     ...overrides,
   }
 }

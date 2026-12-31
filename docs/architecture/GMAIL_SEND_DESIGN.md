@@ -1,6 +1,6 @@
 # Compose, reply and send — planned architecture only
 
-Reviewed 2026-11-03. **No compose form, send permission, Gmail write transport or real sending is implemented.** This design is separate from the UI revision and complete reader milestone.
+Reviewed 2026-11-03. **S1 update, 2026-12-31:** a demo-only compose form, message builder and simulated transport exist in `src/features/compose`. **No send permission, Gmail write transport or real sending is implemented.** This design is separate from the UI revision and complete reader milestone.
 
 ## Authority and incremental consent
 

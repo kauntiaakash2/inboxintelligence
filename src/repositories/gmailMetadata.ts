@@ -7,7 +7,10 @@ import {
 import type { EmailMessage } from '../domain/models'
 import { GmailError } from '../services/gmailErrors'
 import { isRecord } from '../services/gmailAuthorization'
+import { removeDirectionOverrides } from '../domain/displayText'
 import { validateMessages } from '../domain/validateMessages'
+const displaySubject = (subject: string) =>
+  removeDirectionOverrides(subject) || '(No subject)'
 export function normalizeGmailMetadata(
   value: unknown,
   expectedId: string,
@@ -49,7 +52,7 @@ export function normalizeGmailMetadata(
       throw new GmailError('oversized')
     headers.set(header.name.toLowerCase(), header.value)
   }
-  const from = (headers.get('from') ?? '').trim()
+  const from = removeDirectionOverrides(headers.get('from') ?? '').trim()
   const match = /^(.*?)<([^<>]+)>$/.exec(from)
   const address = (match?.[2] ?? from).trim()
   const hasAddress = /^[^@\s<>]+@[^@\s<>]+$/.test(address)
@@ -63,7 +66,7 @@ export function normalizeGmailMetadata(
   const message: EmailMessage = {
     id: expectedId,
     sender,
-    subject: headers.get('subject') || '(No subject)',
+    subject: displaySubject(headers.get('subject') ?? ''),
     snippet: '',
     receivedAt: new Date(milliseconds).toISOString(),
     labels,
@@ -108,10 +111,13 @@ export function hydrateMetadata(
       id: row.id,
       sender: {
         id: row.senderAddress.toLowerCase() || `unknown:${row.id}`,
-        name: row.senderName,
+        name:
+          removeDirectionOverrides(row.senderName) ||
+          row.senderAddress ||
+          'Unknown sender',
         address: row.senderAddress,
       },
-      subject: row.subject,
+      subject: displaySubject(row.subject),
       snippet: '',
       receivedAt: new Date(row.internalMs).toISOString(),
       labels: [...row.labels],

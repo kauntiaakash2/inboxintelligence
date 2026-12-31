@@ -1,10 +1,14 @@
 import { categories, type ClassifiedMessage } from '../../domain/models'
 export function summarize(messages: readonly ClassifiedMessage[]) {
-  const senderCounts = new Map<string, { name: string; count: number }>()
+  const senderCounts = new Map<
+    string,
+    { id: string; name: string; count: number }
+  >()
   const days = new Map<string, number>()
   for (const message of messages) {
     const sender = senderCounts.get(message.sender.id)
     senderCounts.set(message.sender.id, {
+      id: message.sender.id,
       name: message.sender.name,
       count: (sender?.count ?? 0) + 1,
     })

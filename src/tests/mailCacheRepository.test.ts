@@ -232,7 +232,15 @@ function transport(send: typeof fetch) {
     synchronize(
       repo,
       h,
-      { authorization: auth, signal: controller.signal, fetch: send },
+      {
+        authorization: auth,
+        signal: controller.signal,
+        // Change tracking has its own tests. Count only listing and details.
+        fetch: async (input, init) =>
+          String(input).includes('/profile?')
+            ? jsonResponse({ historyId: '1' })
+            : send(input, init),
+      },
       { signal: new AbortController().signal, retryFailures, progress },
       timer,
     )
@@ -277,7 +285,8 @@ it.each([0, 1, 4, 99, 100, 101, 4999, 5001])(
       metadata: indexed,
       stop: total > limit ? 'cap' : 'exhausted',
     })
-    expect(result.responses).toBe(result.reservations)
+    // One extra response: the change marker read before the first page.
+    expect(result.responses).toBe(result.reservations + 1)
   },
   30000,
 )
@@ -314,7 +323,7 @@ it('separates permanent outcomes, retries transient rows only and preserves sibl
     retryable: 1,
     reservations: 9,
     metadata: 8,
-    responses: 6,
+    responses: 7,
     retries: 2,
   })
   expect(waits).toEqual([1000, 2000])
@@ -445,7 +454,7 @@ it('consumes a lost reservation without inventing a network dispatch', async () 
   expect(await run(h)).toMatchObject({
     list: 1,
     reservations: 2,
-    responses: 1,
+    responses: 2,
     retries: 1,
   })
 })

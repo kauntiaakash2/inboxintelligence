@@ -99,6 +99,9 @@ function admit(total: number, overrides: Partial<View> = {}) {
     renew: vi.fn(),
     clear: vi.fn(async () => {}),
     run: vi.fn(),
+    refresh: vi.fn(),
+    corrections: vi.fn(async () => []),
+    correct: vi.fn(),
     cancel: vi.fn(),
     close: vi.fn(),
     ...overrides,
@@ -336,7 +339,7 @@ it('pauses when the browser goes offline and refuses to start offline', async ()
     window.dispatchEvent(new Event('offline'))
     await task
   })
-  expect(result.current.notice).toContain('Import paused')
+  expect(result.current.notice).toContain('requests paused')
   vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
   await act(() => result.current.startImport())
   expect(run).toHaveBeenCalledTimes(1)

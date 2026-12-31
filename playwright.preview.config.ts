@@ -4,6 +4,7 @@ import base from './playwright.config'
 export default defineConfig({
   ...base,
   outputDir: 'output/playwright/preview-runs',
+  testIgnore: [],
   testMatch: [
     '**/landing.spec.ts',
     '**/onboarding.spec.ts',
@@ -12,6 +13,11 @@ export default defineConfig({
     '**/restore.spec.ts',
     '**/import.spec.ts',
     '**/reader-import.spec.ts',
+    '**/refresh.spec.ts',
+    '**/corrections.spec.ts',
+    '**/conversation.spec.ts',
+    '**/compose.spec.ts',
+    '**/security.spec.ts',
     '**/workspace.spec.ts',
     '**/simplification.spec.ts',
     '**/reader.spec.ts',

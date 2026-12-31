@@ -123,7 +123,7 @@ test('reload, reconnect and unlock restores saved mail without reading bodies', 
   await click(page, 'Reset filters')
   await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Insights', exact: true }).click()
-  await expect(page.locator('.insights-summary')).toContainText('252 indexed')
+  await expect(page.locator('.insights-summary')).toContainText('252 received')
 })
 test('another account cannot unlock or see saved mail', async ({ page }) => {
   const { state } = await setup(page)

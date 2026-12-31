@@ -32,10 +32,18 @@ export async function gmail(page: Page, total: number) {
   const state = {
     total,
     unexpected: [] as string[],
+    /** Change records, oldest first. IDs continue from 100. */
+    history: [] as Record<string, unknown>[],
+    historyExpired: false,
+    historyCalls: 0,
+    gone: new Set<string>(),
+    labels: new Map<string, string[]>(),
     imported: [] as string[],
     email: 'account-a@example.invalid',
     /** Message IDs whose bodies were requested. */
     full: [] as string[],
+    threads: 0,
+    threadGate: undefined as Promise<void> | undefined,
     fullGate: undefined as Promise<void> | undefined,
     /** Applies to import and sample requests alike, after `armed` is set. */
     armed: false,
@@ -46,10 +54,55 @@ export async function gmail(page: Page, total: number) {
     const url = new URL(route.request().url())
     const id = url.pathname.split('/').at(-1)!
     const query = url.searchParams
+    if (query.get('format') === 'MINIMAL')
+      return route.fulfill({ json: { id, threadId: 't-' + id } })
+    if (url.pathname.includes('/threads/')) {
+      state.threads++
+      await state.threadGate
+      return route
+        .fulfill({
+          json: {
+            id,
+            messages: ['m90', id.slice(2), 'm91'].map((message, n) => ({
+              id: message,
+              internalDate: String(newest - 90000000 + n),
+              labelIds: message === 'm91' ? ['TRASH'] : ['INBOX'],
+              payload: {
+                headers: [
+                  { name: 'From', value: `Thread ${message} <t@example.test>` },
+                  { name: 'Subject', value: 'Imported message ' + message },
+                ],
+              },
+            })),
+          },
+        })
+        .catch(() => {})
+    }
     if (id === 'profile')
       return route.fulfill({
-        json: { emailAddress: state.email },
+        json:
+          query.get('fields') === 'historyId'
+            ? { historyId: String(100 + state.history.length) }
+            : { emailAddress: state.email },
       })
+    if (id === 'history') {
+      state.historyCalls++
+      const held = await state.override?.(id)
+      if (held) return route.fulfill(held)
+      const start = Number(query.get('startHistoryId')) - 100
+      if (state.historyExpired)
+        return route.fulfill({ status: 404, json: { error: {} } })
+      return route.fulfill({
+        json: {
+          historyId: String(100 + state.history.length),
+          history: state.history
+            .slice(start)
+            .map((record, n) => ({ id: String(101 + start + n), ...record })),
+        },
+      })
+    }
+    if (state.gone.has(id))
+      return route.fulfill({ status: 404, json: { error: {} } })
     const internalDate = String(newest - Number(id.slice(1)) * 3600000)
     if (query.get('fields') === 'id,internalDate')
       return route.fulfill({ json: { id, internalDate } })
@@ -87,7 +140,7 @@ export async function gmail(page: Page, total: number) {
       json: {
         id,
         internalDate,
-        labelIds: ['INBOX'],
+        labelIds: state.labels.get(id) ?? ['INBOX'],
         payload: {
           headers: [
             { name: 'From', value: 'Import Sender <import@example.test>' },

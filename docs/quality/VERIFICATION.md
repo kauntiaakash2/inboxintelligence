@@ -1,5 +1,42 @@
 # Verification record
 
+## 2026-12-31 — S1 compose, simulated
+
+- Tests cover header injection, hostile addresses and sender names, Unicode subjects and bodies through an independent decoder, reply-all without yourself or Bcc, thread headers, double clicks and lost answers.
+- Compose makes no network request, stores nothing and is absent in Gmail mode.
+- Reply all is tested in code but has no button, because demo messages have no other recipients.
+- Not built: sending (S2). It needs a new Gmail permission and owner approval.
+
+## 2026-12-31 — R2 conversation reader
+
+Synthetic data only. No thread is requested without a click, listing one requests no bodies, a late reply never appears under another message, and closing forgets it. A hostile thread ID is rejected before it reaches a URL. Attachments and embedded (CID) images remain unsupported: decision D07 keeps attachment access behind its own review.
+
+## 2026-12-31 — Phases 5, 6 and 7
+
+Synthetic data only.
+
+- Sender patterns are rebuilt from loaded mail. They flag new senders and unusual subjects. The adaptive reading policy (`shadow-1`) only reports what it would open. Nothing acts on it.
+- No labelled holdout exists, so accuracy, precision, recall and high-priority misses are **not measured**. The Phase 5 and 6 gates that need one stay open, and the shadow policy must not be switched on before then.
+- Corrections survive a reload, stay with one account, disappear with the cache and cause no Gmail write.
+- A screenshot review found Insights overflowing on phones. A browser test now covers it.
+
+## 2026-12-31 — Phase 4F incremental refresh
+
+Synthetic data only.
+
+- 150 seeded random mailboxes, each with four rounds of additions, deletions, label changes, expired history, crashes and outages. After the last refresh, saved mail matched the mailbox every time. Deliberately breaking the handling of restored mail made this test fail. Breaking the gap rule did not, so that rule has its own test, which does fail when broken.
+- Chromium tests cover minimal requests, a reload in the middle, an expired history, a cache cleared from another tab and a lost connection.
+- Not verified: real Gmail history retention, timing and quota.
+
+## 2026-12-31 — Phase 4E.5 hardening review
+
+Synthetic data only. The [owner acceptance checklist](PHASE_4E_ACCEPTANCE.md) is pending.
+
+- A pattern scan of added lines in all Git history found no API keys, OAuth client secrets, access tokens or private keys. This is not a substitute for a dedicated secret scanner.
+- The built page had no content security policy. It now has one. A browser test on the production build injects inline and remote scripts, a base URL change and an outbound request. All were blocked. Normal use, formatted mail and opt-in images cause no violation.
+- Direction override characters could disguise a subject, sender or attachment name. They are now removed on arrival and when saved rows are read.
+- Limits: `frame-ancestors` needs an HTTP header from the future host. Google sign-in and revocation under the policy were tested only with a fake Google script, so checklist step 9 covers the real one.
+
 ## 2026-12-29 — Phase 4E.4 reader stability and isolation
 
 Branch feat/reader-import-isolation from `main` at d57a6c8, Node 24.24.0. Synthetic intercepted Gmail responses only. No real Gmail access.

@@ -84,7 +84,7 @@ export function describeRestored({ messages, coverage, complete }: Restored) {
     const from = day(coverage.oldest)
     const to = day(coverage.newest)
     parts.push(
-      `Saved ${from === to ? from : `${from} – ${to}`}. Labels, read status and deletions may be out of date.`,
+      `Saved ${from === to ? from : `${from} – ${to}`}. ${coverage.history?.checkedAt ? `Checked for changes ${day(coverage.history.checkedAt)}.` : 'Labels, read status and deletions may be out of date.'}`,
     )
   }
   return parts.join(' ')

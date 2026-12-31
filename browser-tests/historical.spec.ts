@@ -56,7 +56,7 @@ async function fixture(
   override?: (id: string, n: number) => Promise<Reply | undefined>,
 ) {
   await mockGoogle(page)
-  const counts = { identity: 0, list: 0, metadata: 0, unexpected: 0 }
+  const counts = { identity: 0, marker: 0, list: 0, metadata: 0, unexpected: 0 }
   await page.route('https://gmail.googleapis.com/**', async (route) => {
     const url = new URL(route.request().url())
     const params = url.searchParams
@@ -70,9 +70,15 @@ async function fixture(
       counts.unexpected++
       return route.abort()
     }
+    if (id === 'profile' && params.get('fields') === 'historyId') {
+      counts.marker++
+      return route.fulfill({ json: { historyId: '1' } })
+    }
     if (id === 'profile') {
       counts.identity++
-      return route.fulfill({ json: { emailAddress: 'owner@example.invalid' } })
+      return route.fulfill({
+        json: { emailAddress: 'owner@example.invalid' },
+      })
     }
     if (params.get('fields') === 'id,internalDate') {
       counts.identity++
@@ -118,6 +124,7 @@ test('5,000 intercepted messages through native fetch and durable settlement', a
   const result = await page.evaluate(() => window.runImport())
   expect(counts).toEqual({
     identity: 1,
+    marker: 1,
     list: 50,
     metadata: 5000,
     unexpected: 0,
@@ -131,7 +138,7 @@ test('5,000 intercepted messages through native fetch and durable settlement', a
     peak: 4,
     metadata: 5000,
     list: 50,
-    responses: 5050,
+    responses: 5051,
     reservations: 5050,
     retries: 0,
     duplicates: 0,

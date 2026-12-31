@@ -2,7 +2,7 @@
 
 ## What leaves your device when you read
 
-Opening a message requests its content from Google. Clicking a Formatted link opens an external site. Choosing to load remote images sends direct requests to image hosts for that message. These actions can disclose your IP, timing and tracking parameters even without a referrer. The browser may keep history, cache or clipboard data independently. Closing the message drops the app’s active content and image permission. It cannot recall external requests or clear your clipboard.
+Opening a message requests its content from Google. Show conversation requests the senders, dates, labels and subjects in that thread, which stay in memory until you close the message. Clicking a Formatted link opens an external site. Choosing to load remote images sends direct requests to image hosts for that message. These actions can disclose your IP, timing and tracking parameters even without a referrer. The browser may keep history, cache or clipboard data independently. Closing the message drops the app’s active content and image permission. It cannot recall external requests or clear your clipboard.
 
 **2026-12-13 formatted view:** The application now keeps a sanitized HTML representation in active reader memory for supported messages; it is never persisted or sent to a telemetry service. External HTTPS images are blocked by default. If a user explicitly chooses **Load remote images for this message**, the browser requests those image URLs directly from their hosts, which may reveal IP address, timing and URL tracking identifiers. This is different from Gmail's image proxy. The choice lasts only while that message remains open; a later opening starts blocked again. Clicking a validated link opens its destination separately and may also disclose user information to that site. No attachment/CID image bytes are requested. The older text-only descriptions below are historical and do not supersede this note.
 
@@ -24,13 +24,15 @@ By default, Gmail data stays in the page session. Nothing about your mailbox is 
 
 **What is saved.** Turning storage on saves a consent record in this browser: a digest derived from your Gmail address, consent and expiry dates, your import limit and import progress. The digest is not reversible by design, but someone who guesses your address can confirm it. Turning storage on does not import anything.
 
-**Importing.** Choosing **Start import** saves message IDs, sender names and addresses, subjects, dates, supported labels, and import progress including pagination tokens. It covers your newest messages up to the limit you chose, at most 5,000, and skips Spam and Trash. Subjects can reveal sensitive information. Snippets, recipients, bodies, attachments, OAuth credentials, diagnostic records and inferred profiles are never saved.
+**Importing.** Choosing **Start import** saves message IDs, sender names and addresses, subjects, dates, supported labels, import progress including pagination tokens, and Gmail’s change marker, which lets later checks ask only for changes. It covers your newest messages up to the limit you chose, at most 5,000, and skips Spam and Trash. Subjects can reveal sensitive information. Snippets, recipients, bodies, attachments, OAuth credentials, diagnostic records and inferred profiles are never saved.
 
 An import runs only while the page is open. Leaving the page or going offline pauses it, and nothing resumes until you choose **Resume import**. **Cancel import** stops for good and keeps the messages already saved. Use the deletion controls below to remove them.
 
 **Verification.** Turning storage on, or unlocking it later, asks Google for the signed-in address. If indexed messages exist, the app also checks up to three of them. A changed address or missing message can prevent access.
 
 **Showing saved messages.** Choosing **Unlock existing cache** loads any saved messages into page memory beside the live sample. It does not request message bodies. Locking, disconnecting, deleting or expiry removes them from the page. Leaving the page hides them until the mailbox storage is checked again.
+
+**Your category changes.** Changing a category or priority saves the message ID or sender address with your choice, only while storage is unlocked. Otherwise the choice lasts until you reload. It never changes Gmail. It is deleted with the cache. Sender patterns are worked out from loaded mail and never stored.
 
 **Retention.** Access ends 30 days after you turn storage on or renew it. Renewal is always manual. Expired data is removed when the app next runs, not while it is closed.
 

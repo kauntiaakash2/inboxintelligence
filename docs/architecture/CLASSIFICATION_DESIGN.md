@@ -8,6 +8,10 @@ Within a rule, any feature can trigger it. Confidence is `min(.95, .65 + .10 × 
 
 Priority is a fixed category-rule weight: High=90 (security/careers/deadlines), Medium=55 (personal/education/finance/orders), Low=20 (promotions/newsletters/spam). Fallback Medium=50 preserves unfamiliar mail for review. No body or attachment is required. Reasons identify matched evidence and rule ID; unmatched messages remain Uncategorized with a visible novelty flag. The current prototype is not an AI model, learned sender profile or adaptive learner.
 
+## Implemented patterns and corrections
+
+`senderPatterns.ts` derives sender profiles, novelty and a shadow retrieval plan from loaded mail. `domain/corrections.ts` overlays the person's choices on rule results: a message choice beats a sender choice, which beats the rules. Senders match by exact address. Rules never change because of a correction.
+
 ## Planned retrieval and learning
 
 Persistent sender profiles can combine count, category distribution, recency, correction history and rule version. Novelty may include new sender/domain, new subject template, changed category distribution and low-confidence evidence. Avoid assigning new senders blanket low priority. Allocate an exploration budget to unfamiliar messages so selective full retrieval does not perpetuate blind spots. Index metadata for every ID before deciding which messages need deeper content.

@@ -1,5 +1,15 @@
 # Engineering journal
 
+## 2026-12-31 — Phases 5 to 7, R2 and S1
+
+**Problem.** Explain senders, accept corrections, make Insights honest, show conversations and rehearse sending, without new permissions.
+
+**What went wrong.** Insights overflowed on phones although every test passed, because no test measured width. Closing a message kept its conversation in memory and showed it again on reopening. A browser test caught that one.
+
+**Lesson.** Look at the screen as well as the test results, and test what happens after something closes.
+
+**Interview framing.** A send whose answer is lost is unknown, not failed. Retrying it automatically can deliver the message twice.
+
 ## 2026-12-29 — hidden is not closed
 
 The reader looked closed after a view change because its message was not on screen. The selection was still in state. When the message returned, so did the reader, along with a new content request nobody had asked for. Hiding a view and ending an activity are different, and a network request needs the second.

@@ -1,3 +1,5 @@
+import { categories, priorities } from '../../domain/models'
+import { maxCorrections, type Correction } from '../../domain/corrections'
 export const windowMs = 30 * 86400000
 export const scope = 'gmail-excluding-spam-trash-v1'
 const labels = [
@@ -88,6 +90,16 @@ export type Job = {
   updatedAt: number
   reason: (typeof reasons)[number] | null
 }
+/** Gmail's change marker. IDs are opaque decimal strings, never numbers. */
+export type History = {
+  id: string | null
+  /** 'recheck': the marker expired, so only a full comparison is reliable. */
+  state: 'ready' | 'recheck'
+  /** When an unfinished recheck started. Rows fetched since are done. */
+  since: number | null
+  checkedAt: number | null
+  retryAfterMs: number | null
+}
 export type Root = { key: 'root'; epoch: string }
 export type Account = {
   key: string
@@ -96,6 +108,10 @@ export type Account = {
   consentAt: number
   expiresAt: number
   job: Job
+  /** Absent on accounts saved before change tracking existed. */
+  history?: History
+  /** Absent until the first correction. */
+  corrections?: Correction[]
 }
 export type Code =
   | 'locked'
@@ -218,8 +234,8 @@ export function job(v: unknown): asserts v is Job {
   else
     ensure(
       v.listAttempts === 0 &&
-        v.state !== 'discovering' &&
-        (v.stop !== 'cap' || v.selectedCount === v.limit),
+        // A refresh can remove messages after the limit was reached.
+        v.state !== 'discovering',
     )
   if (v.state === 'preparing')
     ensure(
@@ -254,8 +270,52 @@ export function job(v: unknown): asserts v is Job {
           v.retryAfterMs !== null),
     )
 }
+export const historyId = (v: unknown): v is string =>
+  typeof v === 'string' && /^[1-9]\d{0,19}$/.test(v)
+function history(v: unknown): asserts v is History {
+  exact(v, 'id state since checkedAt retryAfterMs')
+  ensure(
+    (v.id === null || historyId(v.id)) &&
+      member(v.state, ['ready', 'recheck']) &&
+      (v.state === 'ready'
+        ? v.id !== null && v.since === null
+        : (v.id === null) === (v.since === null)) &&
+      [v.since, v.checkedAt, v.retryAfterMs].every(
+        (item) => item === null || time(item),
+      ),
+  )
+}
+export function correction(v: unknown): asserts v is Correction {
+  exact(v, 'target key category priority at')
+  ensure(
+    (v.target === 'message'
+      ? id(v.key)
+      : v.target === 'sender' &&
+        address(v.key) &&
+        v.key === String(v.key).toLowerCase()) &&
+      member(v.category, categories) &&
+      member(v.priority, priorities) &&
+      time(v.at),
+  )
+}
 export function account(v: unknown, key: string): asserts v is Account {
-  exact(v, 'key generation enabledAt consentAt expiresAt job')
+  record(v)
+  const optional = ['history', 'corrections'].filter((k) => Object.hasOwn(v, k))
+  exact(
+    v,
+    ['key generation enabledAt consentAt expiresAt job', ...optional].join(' '),
+  )
+  if ('history' in v) history(v.history)
+  if ('corrections' in v) {
+    ensure(
+      Array.isArray(v.corrections) && v.corrections.length <= maxCorrections,
+    )
+    v.corrections.forEach(correction)
+    ensure(
+      new Set(v.corrections.map((c: Correction) => c.target + ' ' + c.key))
+        .size === v.corrections.length,
+    )
+  }
   ensure(digest(key) && v.key === key && uuid(v.generation))
   ensure(
     time(v.enabledAt) &&
@@ -349,5 +409,6 @@ export function summary(a: Account, rows: unknown[]) {
     limit: j.limit,
     reservations: j.reservations,
     updatedAt: j.updatedAt,
+    history: a.history ?? null,
   }
 }
