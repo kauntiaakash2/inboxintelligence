@@ -4,6 +4,8 @@ import type { ReaderStructure } from '../reader/readerStructure'
 import { ArrowDown, Sparkles, X, Mail } from 'lucide-react'
 import type { ClassifiedMessage } from '../../domain/models'
 import { formatDate } from './formatDate'
+import { CorrectionForm, type CorrectionProps } from './CorrectionForm'
+import type { describeSender } from '../patterns/senderPatterns'
 export interface MessageContentProps {
   message: ClassifiedMessage
   onClose: () => void
@@ -13,6 +15,8 @@ export interface MessageContentProps {
   diagnosticsEnabled?: boolean
   structure?: ReaderStructure | null
   onToggleDiagnostics?: (enabled: boolean) => void
+  sender?: ReturnType<typeof describeSender>
+  correction?: CorrectionProps
 }
 export function MessageContent({
   message,
@@ -23,6 +27,8 @@ export function MessageContent({
   diagnosticsEnabled = false,
   structure = null,
   onToggleDiagnostics,
+  sender,
+  correction,
 }: MessageContentProps) {
   return (
     <>
@@ -78,7 +84,28 @@ export function MessageContent({
             {message.classification.priority} priority
           </span>
         </div>
+        {message.classification.corrected && (
+          <p>
+            {message.classification.corrected.target === 'message'
+              ? 'You chose this for the message.'
+              : 'You chose this for the sender.'}{' '}
+            The rule said {message.classification.corrected.from},{' '}
+            {message.classification.corrected.fromPriority} priority.
+          </p>
+        )}
         <p>{message.classification.reason}</p>
+        {sender && (
+          <p>
+            {sender.count === 1
+              ? 'The only loaded message from this address.'
+              : `${sender.count} loaded messages from this address, ${Math.round(sender.share * 100)}% in ${sender.usual}.`}
+            {sender.novelty === 'new-sender' &&
+              sender.count > 1 &&
+              ' This was the first.'}
+            {sender.novelty === 'new-subject' &&
+              ' This subject is unlike the earlier ones. Sender addresses can be forged, so check before you act.'}
+          </p>
+        )}
         <dl>
           <dt>Evidence confidence</dt>
           <dd>
@@ -89,13 +116,19 @@ export function MessageContent({
           <dd>{message.classification.ruleId ?? 'Unknown-message fallback'}</dd>
           <dt>Priority score</dt>
           <dd>
-            {message.classification.priorityScore}/100 · fixed rule weight
+            {message.classification.priorityScore}/100 ·{' '}
+            {message.classification.corrected
+              ? 'your choice'
+              : 'fixed rule weight'}
           </dd>
         </dl>
         <p className="quiet-note">
-          Deterministic rules can misclassify messages. Corrections and learning
-          are planned for Phase 6.
+          Fixed rules can misclassify messages. Your changes do not alter the
+          rules.
         </p>
+        {correction && (
+          <CorrectionForm key={message.id} message={message} {...correction} />
+        )}
       </section>
       <div className="detail-labels">
         <ArrowDown size={15} />{' '}

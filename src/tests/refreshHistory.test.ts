@@ -402,6 +402,24 @@ it('reports a deletion of mail that was never saved, so a live copy can go', asy
   box.remove('m4')
   expect(await refresh()).toMatchObject({ removed: 0, touched: ['m4'] })
 })
+it('drops the correction of a deleted message but keeps its sender', async () => {
+  await imported(2)
+  const choice = {
+    category: 'Finance' as const,
+    priority: 'High' as const,
+    at: Date.now(),
+  }
+  const sender = {
+    ...choice,
+    target: 'sender' as const,
+    key: 'a@example.test',
+  }
+  await cache.correct(permit, { ...choice, target: 'message', key: 'm0' })
+  await cache.correct(permit, sender)
+  box.remove('m0')
+  await refresh()
+  expect(await cache.corrections(permit)).toEqual([sender])
+})
 it('refuses to refresh an unfinished import', async () => {
   box = new Mailbox(2)
   permit = await cache.enable(await cache.prepare(), 'enable')

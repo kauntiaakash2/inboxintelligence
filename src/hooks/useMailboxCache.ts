@@ -14,6 +14,7 @@ import {
   GmailCacheBridge,
 } from '../repositories/gmailCacheBridge'
 import { CacheError } from '../repositories/mailCache/contracts'
+import type { Correction, CorrectionChange } from '../domain/corrections'
 import { databaseName } from '../repositories/mailCache/database'
 import { refreshNotice } from '../services/describeRefresh'
 import { importMessages } from '../services/importMessages'
@@ -48,6 +49,8 @@ function explain(error: unknown) {
   return 'Browser storage unavailable. Cache access is locked.'
 }
 
+const none: Correction[] = []
+
 export function useMailboxCache(
   auth: GmailAuthorization,
   clearVisible: () => void,
@@ -66,6 +69,7 @@ export function useMailboxCache(
   const [restored, setRestored] = useState<
     (Restored & { version: number }) | null
   >(null)
+  const [corrections, setCorrections] = useState<Correction[]>([])
   const [suspended, setSuspended] = useState(false)
   const latest = useRef<Restored | null>(null)
   const importer = useRef<AbortController | null>(null)
@@ -91,6 +95,7 @@ export function useMailboxCache(
       setStatus(null)
       setRestored(null)
       setRefreshed(new Set())
+      setCorrections([])
       setSuspended(false)
       setNotice(message)
     },
@@ -305,6 +310,25 @@ export function useMailboxCache(
     }
   }
 
+  /** Resolves false when nothing was saved, so the caller can keep it. */
+  async function correct(change: CorrectionChange | 'reset') {
+    const view = active.current
+    if (!view) return false
+    try {
+      const next = await view.correct(change)
+      if (active.current === view) setCorrections(next)
+      return true
+    } catch (error) {
+      if (active.current !== view) return false
+      if (error instanceof CacheError && error.code === 'quota')
+        setNotice(
+          'This change was not saved. Storage is full or has 1,000 changes. It lasts until you reload.',
+        )
+      else fail(error)
+      return false
+    }
+  }
+
   /** Applies Gmail's changes to saved mail, then shows what was saved. */
   async function checkChanges(recheck = false) {
     const view = active.current
@@ -444,12 +468,14 @@ export function useMailboxCache(
       }
       const view = await bridge.workspace(action, op.signal, limit, invalidate)
       const info = await view.status()
+      const choices = await view.corrections()
       if (!current()) {
         view.close()
         return
       }
       active.current = view
       setStatus(info)
+      setCorrections(choices)
       setSuspended(false)
       if (action === 'restore' || action === 'enable')
         void restore(view, op.signal)
@@ -474,6 +500,8 @@ export function useMailboxCache(
     importing: working === 'import',
     refreshing: working === 'refresh',
     refreshed,
+    corrections: status && !suspended ? corrections : none,
+    correct,
     checkChanges,
     /** Call when the live sample reloads, because it is newest again. */
     forgetRefreshed: () => setRefreshed(new Set()),

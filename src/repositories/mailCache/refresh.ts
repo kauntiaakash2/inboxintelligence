@@ -83,6 +83,13 @@ export function plan(a: Account, saved: ReadonlyMap<string, Known>, b: Batch) {
     }
     j.stop = 'cap'
   }
+  if (a.corrections && deletes.size) {
+    // A deleted message takes its own correction with it.
+    a.corrections = a.corrections.filter(
+      (item) => item.target === 'sender' || !deletes.has(item.key),
+    )
+    if (!a.corrections.length) delete a.corrections
+  }
   j.selectedCount = rows.size
   // Every saved row cost at least one request.
   j.reservations = Math.max(j.reservations, rows.size)

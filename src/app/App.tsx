@@ -25,6 +25,17 @@ import { GmailDiagnostics } from '../features/settings/GmailDiagnostics'
 import { useMailbox } from '../hooks/useMailbox'
 import { selectMessages } from '../features/inbox/selectMessages'
 import { summarize } from '../features/analytics/summarize'
+import { InsightsView } from '../features/analytics/InsightsView'
+import {
+  describeSender,
+  profileSenders,
+} from '../features/patterns/senderPatterns'
+import {
+  applyCorrections,
+  changeCorrections,
+  type Correction,
+  type CorrectionChange,
+} from '../domain/corrections'
 import { MessageList } from '../features/inbox/MessageList'
 import { MessageDetail } from '../features/inbox/MessageDetail'
 import { MessageReadingPane } from '../features/inbox/MessageReadingPane'
@@ -50,6 +61,7 @@ import {
   enabledFocus,
 } from '../features/onboarding/personalize'
 const repository = new MockEmailRepository()
+const noCorrections: Correction[] = []
 export function App({
   emailRepository = repository,
   authorization: suppliedAuthorization,
@@ -124,13 +136,44 @@ export function App({
     cache.forgetRefreshed()
     mailbox.refresh()
   }
-  const messages = useMemo(
+  const loaded = useMemo(
     () =>
       restored
         ? mergeMessages(mailbox.messages, restored.messages, cache.refreshed)
         : mailbox.messages,
     [mailbox.messages, restored, cache.refreshed],
   )
+  // Choices made while storage is locked last for this account session only.
+  const session = isLive ? `gmail-${mailbox.auth.version}` : 'mock'
+  const [choices, setChoices] = useState<{
+    session: string
+    list: Correction[]
+  }>({ session, list: [] })
+  const unsaved = choices.session === session ? choices.list : noCorrections
+  const saved = isLive ? cache.corrections : noCorrections
+  const messages = useMemo(
+    () => applyCorrections(loaded, [...saved, ...unsaved]),
+    [loaded, saved, unsaved],
+  )
+  const changeCount = new Set(
+    [...saved, ...unsaved].map((item) => item.target + ' ' + item.key),
+  ).size
+  const profiles = useMemo(() => profileSenders(messages), [messages])
+  const correct = async (change: CorrectionChange) => {
+    const stored = isLive && (await cache.correct(change))
+    setChoices((old) => {
+      const list = old.session === session ? old.list : []
+      return {
+        session,
+        list: changeCorrections(
+          list,
+          stored
+            ? { target: change.target, key: change.key, remove: true }
+            : change,
+        ),
+      }
+    })
+  }
   // Saved mail is usable while the live sample loads or after it fails.
   const status = restored?.messages.length ? 'ready' : mailbox.status
   const refreshLabel =
@@ -197,6 +240,16 @@ export function App({
     window.addEventListener('pagehide', leave)
     return () => window.removeEventListener('pagehide', leave)
   }, [clearReader])
+  const context = selected
+    ? {
+        sender: describeSender(selected, profiles),
+        correction: {
+          saved: isLive && Boolean(cache.status),
+          isLive,
+          onChange: (change: CorrectionChange) => void correct(change),
+        },
+      }
+    : {}
   const setSelected = (message: ClassifiedMessage) => {
     if (selected?.id === message.id) return
     reader.clear()
@@ -212,11 +265,6 @@ export function App({
     else searchInput.current?.focus()
   }
   const stats = summarize(messages)
-  const trend = stats.days.slice(-31)
-  const rangeLabel = trend.length
-    ? `${trend[0]!.date} – ${trend.at(-1)!.date}`
-    : 'No messages loaded'
-  const busiest = Math.max(1, ...trend.map((day) => day.count))
   const displayCategories = orderCategories(
     stats.categories,
     personalization.preferences,
@@ -571,162 +619,55 @@ export function App({
                       diagnosticsEnabled={reader.diagnosticsEnabled}
                       structure={reader.structure}
                       onToggleDiagnostics={reader.toggleDiagnostics}
+                      {...context}
                       onClose={closeSelection}
                     />
                   )}
                 </div>
               )}
               {(view === 'Analytics' || view === 'Overview') && (
-                <div className="analytics-grid">
-                  <div className="insights-summary">
-                    <span>{stats.total} indexed</span>
-                    <span>{stats.unread} unread</span>
-                    <button
-                      className="text-button"
-                      onClick={() => {
-                        setPriority('High')
-                        setCategory('All')
-                        setQuery('')
-                        setView('Inbox explorer')
-                      }}
-                    >
-                      {stats.high} high priority
-                    </button>
-                    <span>{stats.unknown} unknown</span>
-                    <span>
-                      {isLive
-                        ? 'Metadata sample'
-                        : `${Math.round((metrics.avoidance ?? 0) * 100)}% metadata-only · simulated`}
-                    </span>
-                  </div>
-                  <section className="panel">
-                    <div className="panel-heading">
-                      <div>
-                        <h2>Category breakdown</h2>
-                        <p>Number of messages per category · {sourceLabel}.</p>
-                      </div>
-                    </div>
-                    {displayCategories.map((item, index) => (
-                      <button
-                        className="analytics-bar"
-                        key={item.name}
-                        onClick={() => openCategory(item.name)}
-                      >
-                        <span>{item.name}</span>
-                        <span className="bar-track">
-                          <span
-                            className={`color-bg-${index % 5}`}
-                            style={{
-                              width: `${(item.count / Math.max(...displayCategories.map((c) => c.count), 1)) * 100}%`,
-                            }}
-                          />
-                        </span>
-                        <strong>{item.count}</strong>
-                      </button>
-                    ))}
-                  </section>
-                  <section className="panel">
-                    <div className="panel-heading">
-                      <div>
-                        <h2>Top senders</h2>
-                        <p>
-                          {isLive ? 'Loaded' : 'Synthetic'} message counts; tied
-                          counts sort by name.
-                        </p>
-                      </div>
-                    </div>
-                    {stats.senders.slice(0, 8).map((sender, index) => (
-                      <div className="sender-row" key={sender.name}>
-                        <span className={`avatar avatar-${index % 4}`}>
-                          {sender.name[0]}
-                        </span>
-                        <strong>{sender.name}</strong>
-                        <span className="sender-count">
-                          {sender.count} messages
-                        </span>
-                      </div>
-                    ))}
-                  </section>
-                  <section className="panel trend-panel">
-                    <div className="panel-heading">
-                      <div>
-                        <h2>Inbox rhythm</h2>
-                        <p>
-                          Daily message frequency · {sourceLabel} ·{' '}
-                          {isLive ? rangeLabel : '8–31 October'}.
-                        </p>
-                      </div>
-                    </div>
-                    <div
-                      className="trend-chart"
-                      role="img"
-                      aria-label={trend
-                        .map((day) => `${day.date}: ${day.count} messages`)
-                        .join('; ')}
-                    >
-                      {trend.map((day) => (
-                        <div
-                          key={day.date}
-                          title={`${day.date}: ${day.count} messages`}
-                        >
-                          <span
-                            style={{
-                              height: `${(day.count / busiest) * 100}%`,
-                            }}
-                          />
-                          <small>{day.date.slice(-2)}</small>
-                        </div>
-                      ))}
-                    </div>
-                    <p className="chart-caption">
-                      {isLive
-                        ? 'Up to 31 most recent days with loaded messages. Counts are not total daily mailbox volume.'
-                        : 'This fixture has four messages per day. It demonstrates aggregation, not a real behavioral trend.'}
-                    </p>
-                  </section>
-                  <section className="panel">
-                    <div className="panel-heading">
-                      <div>
-                        <h2>Attention & efficiency</h2>
-                        <p>
-                          {isLive
-                            ? 'Rule priorities for loaded messages. Retrieval counts cover the live sample only.'
-                            : 'Deterministic priority rules and simulated retrieval.'}
-                        </p>
-                      </div>
-                    </div>
-                    {stats.priorities.map((item) => (
-                      <div className="metric-row" key={item.name}>
-                        <span
-                          className={`priority priority-${item.name.toLowerCase()}`}
-                        >
-                          {item.name} priority
-                        </span>
-                        <strong>{item.count}</strong>
-                      </div>
-                    ))}
-                    <div className="metric-row">
-                      <span>Metadata-only decisions</span>
-                      <strong>{metrics.metadataOnly}</strong>
-                    </div>
-                    <div className="metric-row">
-                      <span>
-                        {isLive
-                          ? 'Body requests during inbox sync'
-                          : 'Deeper retrieval requested (simulated)'}
-                      </span>
-                      <strong>{metrics.bodyRequests}</strong>
-                    </div>
-                    <p className="quiet-note">
-                      {isLive
-                        ? 'No classification accuracy, baseline API savings, or cost estimate has been measured.'
-                        : 'No Gmail calls, actual fetch savings, accuracy score, or cost estimate have been measured.'}
-                    </p>
-                  </section>
-                </div>
+                <InsightsView
+                  messages={messages}
+                  isLive={isLive}
+                  sourceLabel={sourceLabel}
+                  preferences={personalization.preferences}
+                  metrics={metrics}
+                  onOpenCategory={openCategory}
+                  onOpenHigh={() => {
+                    setPriority('High')
+                    setCategory('All')
+                    setQuery('')
+                    setView('Inbox explorer')
+                  }}
+                />
               )}
               {view === 'Settings' && (
                 <div className="settings-grid">
+                  <section className="panel">
+                    <h2>Your category changes</h2>
+                    <p>
+                      {changeCount} saved for messages and senders.{' '}
+                      {isLive && !cache.status
+                        ? 'Changes saved earlier appear after you unlock storage.'
+                        : 'Resetting restores the rule results.'}
+                    </p>
+                    <button
+                      className="button"
+                      disabled={!changeCount}
+                      onClick={() => {
+                        if (
+                          !window.confirm(
+                            'Reset all your category and priority changes?',
+                          )
+                        )
+                          return
+                        setChoices({ session, list: [] })
+                        if (saved.length) void cache.correct('reset')
+                      }}
+                    >
+                      Reset all changes
+                    </button>
+                  </section>
                   <WorkspaceSettings
                     preferences={workspace.preferences}
                     notice={workspace.notice}
@@ -831,6 +772,7 @@ export function App({
           diagnosticsEnabled={reader.diagnosticsEnabled}
           structure={reader.structure}
           onToggleDiagnostics={reader.toggleDiagnostics}
+          {...context}
           onClose={closeSelection}
         />
       )}

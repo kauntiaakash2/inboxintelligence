@@ -1,5 +1,14 @@
 # Verification record
 
+## 2026-12-31 — Phases 5, 6 and 7
+
+Synthetic data only.
+
+- Sender patterns are rebuilt from loaded mail. They flag new senders and unusual subjects. The adaptive reading policy (`shadow-1`) only reports what it would open. Nothing acts on it.
+- No labelled holdout exists, so accuracy, precision, recall and high-priority misses are **not measured**. The Phase 5 and 6 gates that need one stay open, and the shadow policy must not be switched on before then.
+- Corrections survive a reload, stay with one account, disappear with the cache and cause no Gmail write.
+- A screenshot review found Insights overflowing on phones. A browser test now covers it.
+
 ## 2026-12-31 — Phase 4F incremental refresh
 
 Synthetic data only.

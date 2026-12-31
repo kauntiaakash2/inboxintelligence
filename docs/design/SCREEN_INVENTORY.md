@@ -1,5 +1,7 @@
 # Screen inventory
 
+**Phases 5–7.** Messages explain their sender's history and offer category and priority changes with undo. Insights has a period control and shows new senders and your changes. Settings can reset all changes.
+
 **Phase 4F.** After an import finishes, the Gmail import section adds a last-checked line and Check for changes. It becomes Stop checking while running, or Run full recheck when Gmail's history has expired.
 
 **Phase 4E.4.** No new screen. An open message stays as it is while an import adds others. Moving to another view, locking or disconnecting closes a Gmail message, and it opens again only when chosen. Demo messages still return with Back.

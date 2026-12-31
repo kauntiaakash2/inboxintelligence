@@ -2,6 +2,7 @@ import type { GmailAuthorization } from '../services/gmailAuthorization'
 import { GmailIdentity, IdentityError } from '../services/gmailIdentity'
 import { synchronize, type SyncOptions } from './historicalSync'
 import { refreshHistory } from './refreshHistory'
+import type { CorrectionChange } from '../domain/corrections'
 import { MailCache } from './mailCache/repository'
 
 export class EnrollmentError extends Error {
@@ -177,6 +178,9 @@ export class GmailCacheBridge {
             cancelling = false
           }
         },
+        corrections: () => store.corrections(handle),
+        correct: (change: CorrectionChange | 'reset') =>
+          store.correct(handle, change),
         summary: () => store.summary(handle),
         read: (take?: number, before?: { internalMs: number; id: string }) =>
           store.read(handle, take, before),

@@ -783,3 +783,30 @@
   display: block;
   margin: 16px auto;
 }
+.correction-form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+}
+.correction-form .cache-actions,
+.correction-form .quiet-note {
+  flex-basis: 100%;
+  margin: 0;
+}
+.correction-form label,
+.insights-summary label {
+  font-size: 13px;
+}
+.sender-row > strong,
+.sender-row > .sender-count {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sender-row > .sender-count {
+  white-space: normal;
+  text-align: right;
+}
+.metric-row > strong {
+  flex-shrink: 0;
+}

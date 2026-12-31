@@ -160,9 +160,9 @@ export function MailCacheSettings({
           <h2 id="cache-heading">Save metadata in this browser?</h2>
           <p>
             Allow sender names and addresses, subjects, timestamps, supported
-            labels, message IDs, sync progress and Gmail’s change marker to be
-            stored for 30 days. Bodies, snippets, attachments and OAuth tokens
-            stay out of the cache.
+            labels, message IDs, sync progress and Gmail’s change marker, plus
+            category changes you make, to be stored for 30 days. Bodies,
+            snippets, attachments and OAuth tokens stay out of the cache.
           </p>
           <p>
             Use session only on shared devices. Disconnect locks stored data.

@@ -24,6 +24,9 @@ The format follows Keep a Changelog conventions; versions follow semantic versio
 
 ### Added
 
+- Change a message's or sender's category and priority, undo it, or reset every change. Gmail labels stay as they are.
+- Sender history and unusual-subject notes in the category explanation.
+- Insights covers a chosen period in local time, shows quiet days, separates sent mail, and gives each percentage its denominator.
 - Check for changes in Settings brings saved mail up to date with Gmail: new messages, label changes and deletions. If Gmail's history has expired, the app asks before a full recheck.
 - Gmail import controls in Settings: start, pause, resume, cancel and retry, with saved counts and stop reasons. Inbox and Insights update as messages are saved.
 - Cached inbox restoration after an explicit unlock, with batched loading, live-first merging, coverage and freshness text, and separate first-batch and full timings.

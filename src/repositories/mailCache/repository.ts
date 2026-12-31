@@ -13,10 +13,17 @@ import {
   summary,
   windowMs,
   type Account,
+  correction,
   type Entry,
   type History,
   historyId,
 } from './contracts'
+import {
+  changeCorrections,
+  maxCorrections,
+  type Correction,
+  type CorrectionChange,
+} from '../../domain/corrections'
 import { known, plan, type Batch, type Known } from './refresh'
 import {
   connect,
@@ -468,6 +475,29 @@ export class MailCache {
       async (_, a) => {
         a.consentAt = this.now()
         a.expiresAt = a.consentAt + windowMs
+      },
+      undefined,
+      false,
+    )
+  }
+  corrections(p: Permit): Promise<Correction[]> {
+    return this.#access(p, false, async (_, a) => a.corrections ?? [])
+  }
+  /** Reads and writes in one transaction, so two tabs cannot lose a choice. */
+  async correct(p: Permit, change: CorrectionChange | 'reset') {
+    if (change !== 'reset' && !('remove' in change)) correction(change)
+    return this.#access(
+      p,
+      true,
+      async (_, a) => {
+        const next =
+          change === 'reset'
+            ? []
+            : changeCorrections(a.corrections ?? [], change)
+        ensure(next.length <= maxCorrections, 'quota')
+        if (next.length) a.corrections = next
+        else delete a.corrections
+        return next
       },
       undefined,
       false,

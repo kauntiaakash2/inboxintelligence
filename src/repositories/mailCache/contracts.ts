@@ -1,3 +1,5 @@
+import { categories, priorities } from '../../domain/models'
+import { maxCorrections, type Correction } from '../../domain/corrections'
 export const windowMs = 30 * 86400000
 export const scope = 'gmail-excluding-spam-trash-v1'
 const labels = [
@@ -108,6 +110,8 @@ export type Account = {
   job: Job
   /** Absent on accounts saved before change tracking existed. */
   history?: History
+  /** Absent until the first correction. */
+  corrections?: Correction[]
 }
 export type Code =
   | 'locked'
@@ -281,15 +285,37 @@ function history(v: unknown): asserts v is History {
       ),
   )
 }
+export function correction(v: unknown): asserts v is Correction {
+  exact(v, 'target key category priority at')
+  ensure(
+    (v.target === 'message'
+      ? id(v.key)
+      : v.target === 'sender' &&
+        address(v.key) &&
+        v.key === String(v.key).toLowerCase()) &&
+      member(v.category, categories) &&
+      member(v.priority, priorities) &&
+      time(v.at),
+  )
+}
 export function account(v: unknown, key: string): asserts v is Account {
   record(v)
-  const tracked = Object.hasOwn(v, 'history')
+  const optional = ['history', 'corrections'].filter((k) => Object.hasOwn(v, k))
   exact(
     v,
-    'key generation enabledAt consentAt expiresAt job' +
-      (tracked ? ' history' : ''),
+    ['key generation enabledAt consentAt expiresAt job', ...optional].join(' '),
   )
-  if (tracked) history(v.history)
+  if ('history' in v) history(v.history)
+  if ('corrections' in v) {
+    ensure(
+      Array.isArray(v.corrections) && v.corrections.length <= maxCorrections,
+    )
+    v.corrections.forEach(correction)
+    ensure(
+      new Set(v.corrections.map((c: Correction) => c.target + ' ' + c.key))
+        .size === v.corrections.length,
+    )
+  }
   ensure(digest(key) && v.key === key && uuid(v.generation))
   ensure(
     time(v.enabledAt) &&

@@ -100,6 +100,8 @@ function admit(total: number, overrides: Partial<View> = {}) {
     clear: vi.fn(async () => {}),
     run: vi.fn(),
     refresh: vi.fn(),
+    corrections: vi.fn(async () => []),
+    correct: vi.fn(),
     cancel: vi.fn(),
     close: vi.fn(),
     ...overrides,

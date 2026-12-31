@@ -32,6 +32,8 @@ An import runs only while the page is open. Leaving the page or going offline pa
 
 **Showing saved messages.** Choosing **Unlock existing cache** loads any saved messages into page memory beside the live sample. It does not request message bodies. Locking, disconnecting, deleting or expiry removes them from the page. Leaving the page hides them until the mailbox storage is checked again.
 
+**Your category changes.** Changing a category or priority saves the message ID or sender address with your choice, only while storage is unlocked. Otherwise the choice lasts until you reload. It never changes Gmail. It is deleted with the cache. Sender patterns are worked out from loaded mail and never stored.
+
 **Retention.** Access ends 30 days after you turn storage on or renew it. Renewal is always manual. Expired data is removed when the app next runs, not while it is closed.
 
 **Locking and deletion.** These actions are separate, and each reports its own result:
