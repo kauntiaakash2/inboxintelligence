@@ -34,6 +34,8 @@ An import runs only while the page is open. Leaving the page or going offline pa
 
 **Your category changes.** Changing a category or priority saves the message ID or sender address with your choice, only while storage is unlocked. Otherwise the choice lasts until you reload. It never changes Gmail. It is deleted with the cache. Sender patterns are worked out from loaded mail and never stored.
 
+**Sending.** Off unless the build turns it on. The message you review goes to Google only when you choose Send. The draft and the sending permission stay in memory and end with the session.
+
 **Retention.** Access ends 30 days after you turn storage on or renew it. Renewal is always manual. Expired data is removed when the app next runs, not while it is closed.
 
 **Locking and deletion.** These actions are separate, and each reports its own result:

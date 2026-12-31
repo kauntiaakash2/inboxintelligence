@@ -20,8 +20,9 @@ export interface MessageContentProps {
   sender?: ReturnType<typeof describeSender>
   correction?: CorrectionProps
   conversation?: ConversationProps
-  /** Demo only. */
   onCompose?: (kind: ComposeKind) => void
+  /** Everyone the message was addressed to. */
+  others?: string
 }
 export function MessageContent({
   message,
@@ -36,6 +37,7 @@ export function MessageContent({
   correction,
   conversation,
   onCompose,
+  others = '',
 }: MessageContentProps) {
   return (
     <>
@@ -84,7 +86,7 @@ export function MessageContent({
           <button className="button" onClick={() => onCompose('reply')}>
             Reply
           </button>
-          {/.+@.+@/s.test(`${message.to ?? ''} ${message.cc ?? ''}`) && (
+          {/@[^]*@/.test(others) && (
             <button className="button" onClick={() => onCompose('reply-all')}>
               Reply all
             </button>

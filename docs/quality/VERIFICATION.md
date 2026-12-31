@@ -1,5 +1,9 @@
 # Verification record
 
+## 2026-12-31 — S2 optional sending
+
+Fakes only. **No real message was sent.** Tests cover denied and partial permission, the wrong account, double clicks, every class of answer, a lost answer, a redirected Reply-To, threading, and a session that ends during a send. They found one defect, now fixed: the wrong-account warning disappeared at once.
+
 ## 2026-12-31 — Post-merge attack review
 
 Synthetic data only. Reading the merged code as an attacker found five defects. Each got a failing test before its fix: a malformed sender address locked the cache, an impossible date blanked Insights, repeated Escape hid a draft, a refresh could exceed the saved limit, and names with joining characters were refused.
@@ -8,7 +12,6 @@ Synthetic data only. Reading the merged code as an attacker found five defects. 
 
 - Tests cover header injection, hostile addresses and sender names, Unicode subjects and bodies through an independent decoder, reply-all without yourself or Bcc, thread headers, double clicks and lost answers.
 - Compose makes no network request, stores nothing and is absent in Gmail mode.
-- Not built: sending (S2). It needs a new Gmail permission and owner approval.
 
 ## 2026-12-31 — R2 conversation reader
 

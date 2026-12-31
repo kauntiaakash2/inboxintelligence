@@ -1,5 +1,7 @@
 # Screen inventory
 
+**S2, off by default.** With sending on, a connected account has Compose, Reply, Reply all and Forward. Review adds Allow sending, then Send.
+
 **S1.** The demo has Compose, Reply, Reply all and Forward: edit, review, then a simulated result. They disappear when Gmail is connected.
 
 **R2.** An open Gmail message has Show conversation: senders and dates, oldest first, with counts for anything left out.

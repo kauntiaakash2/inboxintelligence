@@ -35,6 +35,7 @@ VITE_GOOGLE_CLIENT_ID=browser-test-public-client npm run build
 PLAYWRIGHT_BROWSERS_PATH=.cache/ms-playwright npx playwright install --only-shell chromium
 npm run test:e2e
 npx playwright test --config playwright.preview.config.ts
+npx playwright test --config playwright.send.config.ts
 npm audit --omit=dev
 npm audit
 git diff --check

@@ -42,6 +42,8 @@ export interface MessageContent {
   recipients: { to: string; cc: string; bcc: string }
   attachments: AttachmentMetadata[]
   notices: ReaderNotice[]
+  /** For replies. Memory only, and unchecked text from the message. */
+  reply?: { threadId: string; messageId: string; replyTo: string }
 }
 export interface MessageContentRepository {
   getContent(id: string, signal: AbortSignal): Promise<MessageContent>

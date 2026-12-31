@@ -24,7 +24,14 @@ import { GmailConnection } from '../features/settings/GmailConnection'
 import { GmailDiagnostics } from '../features/settings/GmailDiagnostics'
 import { ComposeDialog, emptyDraft } from '../features/compose/ComposeDialog'
 import type { ComposeKind } from '../features/inbox/MessageContent'
-import { forwardDraft, replyDraft, type Draft } from '../features/compose/draft'
+import {
+  forwardDraft,
+  replyDraft,
+  type Draft,
+  type Recipient,
+} from '../features/compose/draft'
+import { useSending } from '../hooks/useSending'
+import { sendingEnabled } from '../services/sendingEnabled'
 import { useConversation } from '../hooks/useConversation'
 import { classify } from '../features/classification/classify'
 import { useMailbox } from '../hooks/useMailbox'
@@ -281,29 +288,79 @@ export function App({
     reader.clear()
     setSelection({ id: message.id, key: mailbox.key, view })
   }
+  const sending = useSending(
+    authorization,
+    import.meta.env.VITE_GOOGLE_CLIENT_ID ?? '',
+  )
   const [compose, setCompose] = useState<{
     title: string
     draft: Draft
+    from: Recipient
+    session: string
   } | null>(null)
-  // Connecting an account ends the demo, including its draft.
-  if (isLive && compose) setCompose(null)
+  const [composeNotice, setComposeNotice] = useState('')
+  // A draft can quote private mail, so it ends with the account's session.
+  if (compose && compose.session !== session) setCompose(null)
+  useEffect(() => {
+    const leave = () => flushSync(() => setCompose(null))
+    window.addEventListener('pagehide', leave)
+    return () => window.removeEventListener('pagehide', leave)
+  }, [])
+  const startCompose = async (
+    title: string,
+    draft: (from: Recipient) => Draft,
+  ) => {
+    setComposeNotice('')
+    try {
+      const from = isLive
+        ? { name: '', address: await sending.identify() }
+        : demoIdentity
+      if (activeSession.current === session)
+        setCompose({ title, draft: draft(from), from, session })
+    } catch {
+      if (activeSession.current === session)
+        setComposeNotice('Your Gmail address could not be checked. Try again.')
+    }
+  }
+  const opened = reader.state.status === 'ready' ? reader.state.content : null
   const composeFrom = (message: ClassifiedMessage, kind: ComposeKind) => {
-    const original = { ...message, body: message.body ?? message.snippet }
-    setCompose(
-      kind === 'forward'
-        ? { title: 'Forward', draft: forwardDraft(original) }
-        : {
-            title: kind === 'reply' ? 'Reply' : 'Reply all',
-            draft: replyDraft(original, demoIdentity, kind === 'reply-all'),
-          },
+    const original = {
+      ...message,
+      body: opened?.text ?? message.body ?? message.snippet,
+      ...(opened ? { ...opened.recipients, ...opened.reply } : {}),
+    }
+    const missing = [
+      opened?.status !== undefined &&
+        opened.status !== 'text' &&
+        'Some of the original could not be quoted.',
+      kind === 'forward' &&
+        opened?.attachments.length &&
+        'The original’s attachments are not included.',
+    ].filter(Boolean)
+    void startCompose(
+      { reply: 'Reply', 'reply-all': 'Reply all', forward: 'Forward' }[kind],
+      (from) => {
+        const draft =
+          kind === 'forward'
+            ? forwardDraft(original)
+            : replyDraft(original, from, kind === 'reply-all')
+        const notice = [draft.notice, ...missing].filter(Boolean).join(' ')
+        return notice ? { ...draft, notice } : draft
+      },
     )
   }
+  const canCompose = !isLive || sendingEnabled
   const context = selected
     ? {
         sender: describeSender(selected, profiles),
-        onCompose: isLive
-          ? undefined
-          : (kind: ComposeKind) => composeFrom(selected, kind),
+        // A live reply quotes the opened message, so it waits for the content.
+        onCompose:
+          !isLive || (sendingEnabled && opened)
+            ? (kind: ComposeKind) => composeFrom(selected, kind)
+            : undefined,
+        others: opened
+          ? `${opened.recipients.to} ${opened.recipients.cc}`
+          : `${selected.to ?? ''} ${selected.cc ?? ''}`,
         conversation: isLive
           ? {
               state: thread.state,
@@ -492,11 +549,11 @@ export function App({
               </p>
             </div>
             <div className="workspace-actions">
-              {!isLive && view === 'Inbox explorer' && (
+              {canCompose && view === 'Inbox explorer' && (
                 <button
                   className="button"
                   onClick={() =>
-                    setCompose({ title: 'New message', draft: emptyDraft })
+                    void startCompose('New message', () => emptyDraft)
                   }
                 >
                   Compose
@@ -829,6 +886,11 @@ export function App({
               )}
             </>
           )}
+          {composeNotice && (
+            <p className="display-notice" role="status">
+              {composeNotice}
+            </p>
+          )}
           {view !== 'Settings' && workspace.notice && (
             <p className="display-notice" role="status">
               {workspace.notice}
@@ -840,7 +902,20 @@ export function App({
         <ComposeDialog
           title={compose.title}
           initial={compose.draft}
-          from={demoIdentity}
+          from={compose.from}
+          gmail={
+            isLive
+              ? {
+                  state: sending.state,
+                  allow: sending.allow,
+                  transport: sending.transport,
+                  onInterrupted: () =>
+                    setComposeNotice(
+                      'Your session ended while a message was being sent. Check your sent mail in Gmail.',
+                    ),
+                }
+              : undefined
+          }
           onClose={() => setCompose(null)}
         />
       )}

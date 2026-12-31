@@ -1,5 +1,6 @@
 import {
   GMAIL_READONLY_SCOPE,
+  GMAIL_SEND_SCOPE,
   loadGoogleIdentity,
   type GoogleOAuth,
 } from './googleIdentity'
@@ -19,6 +20,11 @@ export interface AuthorizationState {
 }
 export interface AuthorizationOptions {
   clientId: string
+  /**
+   * Also asks to send. Reading is included so the account behind this grant can
+   * be checked. Use a separate instance: the mailbox one stays read-only.
+   */
+  send?: boolean
   load?: () => Promise<GoogleOAuth>
   now?: () => number
 }
@@ -93,6 +99,11 @@ export class GmailAuthorization {
     }
   }
   // Keep requestAccessToken synchronous with the explicit click to avoid popup blocking.
+  get #scopes() {
+    return this.options.send
+      ? [GMAIL_READONLY_SCOPE, GMAIL_SEND_SCOPE]
+      : [GMAIL_READONLY_SCOPE]
+  }
   authorize(): void {
     if (this.#state.status !== 'ready' || !this.#provider) return
     const provider = this.#provider
@@ -104,7 +115,7 @@ export class GmailAuthorization {
     try {
       const client = provider.initTokenClient({
         client_id: this.options.clientId,
-        scope: GMAIL_READONLY_SCOPE,
+        scope: this.#scopes.join(' '),
         include_granted_scopes: false,
         prompt: 'select_account',
         callback: (response) => {
@@ -119,10 +130,11 @@ export class GmailAuthorization {
           }
           let scopeGranted = false
           try {
+            const granted = String(response.scope).split(/\s+/)
             scopeGranted =
               typeof response.scope === 'string' &&
-              response.scope.split(/\s+/).includes(GMAIL_READONLY_SCOPE) &&
-              provider.hasGrantedAllScopes(response, GMAIL_READONLY_SCOPE)
+              this.#scopes.every((scope) => granted.includes(scope)) &&
+              provider.hasGrantedAllScopes(response, ...this.#scopes)
           } catch {
             /* A malformed SDK callback must not escape into console diagnostics. */
           }
@@ -159,7 +171,9 @@ export class GmailAuthorization {
           )
           this.#set(
             'connected',
-            'Gmail authorized with read-only access. The live sample stays in this page session.',
+            this.options.send
+              ? 'Sending is allowed for this page session.'
+              : 'Gmail authorized with read-only access. The live sample stays in this page session.',
             true,
           )
         },

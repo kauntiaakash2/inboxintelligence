@@ -42,7 +42,7 @@ export async function mockGoogle(
         return
       }
       if (url.searchParams.get('format') === 'full') {
-        expect(url.searchParams.get('fields')).toBe('id,payload')
+        expect(url.searchParams.get('fields')).toBe('id,threadId,payload')
         const id = url.pathname.split('/').at(-1)
         await route.fulfill({
           json: {

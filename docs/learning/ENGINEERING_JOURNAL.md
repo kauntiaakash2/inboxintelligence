@@ -1,5 +1,13 @@
 # Engineering journal
 
+## 2026-12-31 — permission to send is not proof of who is sending
+
+**Problem.** Google's account picker lets someone grant sending from a different account than the one they are reading.
+
+**Approach.** Ask separately, compare both addresses, and treat any unclear answer as unknown.
+
+**Trade-off.** The sending permission also includes reading, because `gmail.send` alone cannot say which account it belongs to.
+
 ## 2026-12-31 — Phases 5 to 7, R2 and S1
 
 **Problem.** Explain senders, accept corrections, make Insights honest, show conversations and rehearse sending, without new permissions.

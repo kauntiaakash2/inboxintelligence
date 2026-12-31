@@ -9,6 +9,9 @@ export type Draft = {
   body: string
   /** The original's Message-ID header, already checked. */
   inReplyTo?: string
+  threadId?: string
+  /** Something about the original to see before sending. */
+  notice?: string
 }
 export type Review = Readonly<{
   from: Recipient
@@ -18,6 +21,7 @@ export type Review = Readonly<{
   subject: string
   body: string
   inReplyTo?: string
+  threadId?: string
   warnings: readonly string[]
 }>
 export type Original = {
@@ -27,6 +31,7 @@ export type Original = {
   body: string
   messageId?: string
   replyTo?: string
+  threadId?: string
   to?: string
   cc?: string
 }
@@ -139,10 +144,11 @@ export function reviewDraft(
   if (problems.length) return { ok: false, problems }
   const subject = draft.subject.trim()
   const warnings = [
+    draft.notice,
     !subject && 'The subject is empty.',
     !draft.body.trim() && 'The message is empty.',
     total > many && `This goes to ${total} people.`,
-  ].filter((item) => item !== false)
+  ].filter((item): item is string => Boolean(item))
   return {
     ok: true,
     review: Object.freeze({
@@ -155,6 +161,7 @@ export function reviewDraft(
       ...(draft.inReplyTo && messageId.test(draft.inReplyTo)
         ? { inReplyTo: draft.inReplyTo }
         : {}),
+      ...(draft.threadId ? { threadId: draft.threadId } : {}),
       warnings: Object.freeze(warnings),
     }),
   }
@@ -232,6 +239,10 @@ export function replyDraft(
 ): Draft {
   const replyTo = parseRecipients(original.replyTo ?? '').ok
   const to = replyTo.length ? replyTo : [original.sender]
+  const elsewhere = to.some(
+    ({ address }) =>
+      address.toLowerCase() !== original.sender.address.toLowerCase(),
+  )
   const skip = new Set([me, ...to].map(({ address }) => address.toLowerCase()))
   const cc = all
     ? parseRecipients([original.to, original.cc].filter(Boolean).join(',')).ok
@@ -250,6 +261,12 @@ export function replyDraft(
       .join('\n')}`,
     ...(original.messageId && messageId.test(original.messageId)
       ? { inReplyTo: original.messageId }
+      : {}),
+    ...(original.threadId ? { threadId: original.threadId } : {}),
+    ...(elsewhere
+      ? {
+          notice: `This message asks for replies to go to ${to.map(({ address }) => address).join(', ')}, not to its sender.`,
+        }
       : {}),
   }
 }

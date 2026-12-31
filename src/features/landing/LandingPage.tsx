@@ -1,3 +1,4 @@
+import { sendingEnabled } from '../../services/sendingEnabled'
 import { useState } from 'react'
 import {
   ArrowDown,
@@ -91,7 +92,10 @@ const steps = [
 const faqs = [
   [
     'What permission does Gmail need?',
-    'Only gmail.readonly, granted through Google after an explicit action in the app. There is no send, archive, delete or relabel operation. Read-only scope can authorize broader reads than this app uses. Inbox sync requests metadata. The app requests message content when you open a message.',
+    (sendingEnabled
+      ? 'Reading needs gmail.readonly, granted through Google after an explicit action in the app. Sending a message you wrote asks separately for gmail.send. '
+      : 'Only gmail.readonly, granted through Google after an explicit action in the app. There is no send operation. ') +
+      'There is no archive, delete or relabel operation. Read-only scope can authorize broader reads than this app uses. Inbox sync requests metadata. The app requests message content when you open a message.',
   ],
   [
     'Where does my data go?',
@@ -258,7 +262,11 @@ export function LandingPage() {
         >
           <div>
             <span className="section-kicker">PRIVACY</span>
-            <h2 id="privacy-title">Your Gmail stays read-only.</h2>
+            <h2 id="privacy-title">
+              {sendingEnabled
+                ? 'You decide what Gmail allows.'
+                : 'Your Gmail stays read-only.'}
+            </h2>
             <p>
               Try the demo with synthetic mail. If you connect Gmail, you decide
               when to disconnect.

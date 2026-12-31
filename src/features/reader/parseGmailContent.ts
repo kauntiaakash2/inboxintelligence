@@ -467,6 +467,15 @@ export function parseGmailContent(
     selection.notices.push('attachments_only')
   const notices = [...new Set(selection.notices)]
   const text = selection.text.join('\n\n')
+  const reply = {
+    threadId:
+      typeof value.threadId === 'string' &&
+      /^[a-zA-Z0-9_-]{1,128}$/.test(value.threadId)
+        ? value.threadId
+        : '',
+    messageId: root.headers.get('message-id')?.trim() ?? '',
+    replyTo: root.headers.get('reply-to') ?? '',
+  }
   const content: MessageContent = {
     status: selection.text.length
       ? notices.length
@@ -486,6 +495,7 @@ export function parseGmailContent(
       bcc: root.headers.get('bcc') ?? '',
     },
     attachments,
+    ...(reply.threadId || reply.messageId || reply.replyTo ? { reply } : {}),
   }
   if (structure) {
     structure.outcome = 'parsed'

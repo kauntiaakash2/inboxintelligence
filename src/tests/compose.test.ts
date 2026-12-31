@@ -202,7 +202,7 @@ describe('sending, simulated', () => {
   it('sends one reviewed message once, however often it is pressed', async () => {
     const transport = new SimulatedTransport('confirmed', 5)
     const send = vi.spyOn(transport, 'send')
-    const attempt = new SendAttempt(ready(draft()), transport)
+    const attempt = new SendAttempt(ready(draft()), () => transport)
     await Promise.all([attempt.send(), attempt.send(), attempt.send()])
     await attempt.send()
     expect(send).toHaveBeenCalledTimes(1)
@@ -211,7 +211,7 @@ describe('sending, simulated', () => {
   it('never retries an unknown result until you confirm it', async () => {
     const transport = new SimulatedTransport('unknown', 0)
     const send = vi.spyOn(transport, 'send')
-    const attempt = new SendAttempt(ready(draft()), transport)
+    const attempt = new SendAttempt(ready(draft()), () => transport)
     await attempt.send()
     await attempt.send()
     expect(send).toHaveBeenCalledTimes(1)
@@ -220,9 +220,9 @@ describe('sending, simulated', () => {
     expect(send).toHaveBeenCalledTimes(2)
   })
   it('treats a transport that throws as unknown, not as failed', async () => {
-    const attempt = new SendAttempt(ready(draft()), {
+    const attempt = new SendAttempt(ready(draft()), () => ({
       send: () => Promise.reject(new Error('lost')),
-    })
+    }))
     await attempt.send()
     expect(attempt.state).toBe('unknown')
   })
