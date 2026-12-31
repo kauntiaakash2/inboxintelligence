@@ -12,6 +12,7 @@ import {
 } from './useDashboardNavigation'
 import { Check, RefreshCw, Search, PanelLeft, ShieldCheck } from 'lucide-react'
 import {
+  type ClassifiedMessage,
   type EmailCategory,
   type EmailRepository,
   type Priority,
@@ -21,6 +22,8 @@ import { calculateMetrics } from '../services/metrics'
 import { GmailAuthorization } from '../services/gmailAuthorization'
 import { GmailConnection } from '../features/settings/GmailConnection'
 import { GmailDiagnostics } from '../features/settings/GmailDiagnostics'
+import { ComposeDialog, emptyDraft } from '../features/compose/ComposeDialog'
+import { forwardDraft, replyDraft, type Draft } from '../features/compose/draft'
 import { useConversation } from '../hooks/useConversation'
 import { classify } from '../features/classification/classify'
 import { useMailbox } from '../hooks/useMailbox'
@@ -62,6 +65,7 @@ import {
   enabledFocus,
 } from '../features/onboarding/personalize'
 const repository = new MockEmailRepository()
+const demoIdentity = { name: 'Demo User', address: 'you@inbox.example' }
 const noCorrections: Correction[] = []
 export function App({
   emailRepository = repository,
@@ -270,9 +274,29 @@ export function App({
     reader.clear()
     setSelection({ id: message.id, key: mailbox.key, view })
   }
+  const [compose, setCompose] = useState<{
+    title: string
+    draft: Draft
+  } | null>(null)
+  // Connecting an account ends the demo, including its draft.
+  if (isLive && compose) setCompose(null)
+  const composeFrom = (
+    message: ClassifiedMessage,
+    kind: 'reply' | 'forward',
+  ) => {
+    const original = { ...message, body: message.body ?? message.snippet }
+    setCompose(
+      kind === 'reply'
+        ? { title: 'Reply', draft: replyDraft(original, demoIdentity, false) }
+        : { title: 'Forward', draft: forwardDraft(original) },
+    )
+  }
   const context = selected
     ? {
         sender: describeSender(selected, profiles),
+        onCompose: isLive
+          ? undefined
+          : (kind: 'reply' | 'forward') => composeFrom(selected, kind),
         conversation: isLive
           ? {
               state: thread.state,
@@ -461,6 +485,16 @@ export function App({
               </p>
             </div>
             <div className="workspace-actions">
+              {!isLive && view === 'Inbox explorer' && (
+                <button
+                  className="button"
+                  onClick={() =>
+                    setCompose({ title: 'New message', draft: emptyDraft })
+                  }
+                >
+                  Compose
+                </button>
+              )}
               <button
                 className="button refresh"
                 aria-label={refreshLabel}
@@ -795,6 +829,14 @@ export function App({
           )}
         </main>
       </div>
+      {compose && (
+        <ComposeDialog
+          title={compose.title}
+          initial={compose.draft}
+          from={demoIdentity}
+          onClose={() => setCompose(null)}
+        />
+      )}
       {selected && !(view === 'Inbox explorer' && usePane) && (
         <MessageDetail
           message={selected}

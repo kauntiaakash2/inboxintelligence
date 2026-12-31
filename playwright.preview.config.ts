@@ -16,6 +16,7 @@ export default defineConfig({
     '**/refresh.spec.ts',
     '**/corrections.spec.ts',
     '**/conversation.spec.ts',
+    '**/compose.spec.ts',
     '**/security.spec.ts',
     '**/workspace.spec.ts',
     '**/simplification.spec.ts',

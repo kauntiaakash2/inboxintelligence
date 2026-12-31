@@ -24,6 +24,7 @@ The format follows Keep a Changelog conventions; versions follow semantic versio
 
 ### Added
 
+- Demo-only compose, reply and forward with a review step and simulated results. It cannot send email.
 - Show conversation lists the other messages in a thread after a click, including ones outside the loaded set. It reads details only, and each message's content is requested when you open it.
 - Change a message's or sender's category and priority, undo it, or reset every change. Gmail labels stay as they are.
 - Sender history and unusual-subject notes in the category explanation.

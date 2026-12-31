@@ -25,6 +25,12 @@ Run this yourself on a private device. Record counts, timings, pass or fail, and
 | 9   | Repeat steps 1 to 3 and a disconnect on the built page                                     | Google sign-in, import and revocation work under the content policy   |        |
 | 10  | Only if everything passed, clear the cache and import 1,000, then up to 5,000              | The page stays usable. Note the time and any wait message             |        |
 
+## After the import works
+
+1. Send yourself a message, star one and delete one in Gmail. Choose Check for changes. Expect those three changes and no others.
+2. Change a category, reload, reconnect and unlock. Expect your choice to remain and Gmail's labels to be unchanged.
+3. Open a message in a thread and choose Show conversation. Expect the right people in date order.
+
 ## Stop and report
 
 Stop if mail from another account appears, deleted mail comes back, a message opens without a click, or Google asks for more than read-only access. Any of these blocks release.

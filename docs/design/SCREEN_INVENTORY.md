@@ -1,5 +1,7 @@
 # Screen inventory
 
+**S1.** The demo has Compose, Reply and Forward: edit, review, then a simulated result. They disappear when Gmail is connected.
+
 **R2.** An open Gmail message has Show conversation: senders and dates, oldest first, with counts for anything left out.
 
 **Phases 5–7.** Messages explain their sender's history and offer category and priority changes with undo. Insights has a period control and shows new senders and your changes. Settings can reset all changes.

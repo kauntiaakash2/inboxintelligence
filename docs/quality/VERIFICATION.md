@@ -1,5 +1,12 @@
 # Verification record
 
+## 2026-12-31 — S1 compose, simulated
+
+- Tests cover header injection, hostile addresses and sender names, Unicode subjects and bodies through an independent decoder, reply-all without yourself or Bcc, thread headers, double clicks and lost answers.
+- Compose makes no network request, stores nothing and is absent in Gmail mode.
+- Reply all is tested in code but has no button, because demo messages have no other recipients.
+- Not built: sending (S2). It needs a new Gmail permission and owner approval.
+
 ## 2026-12-31 — R2 conversation reader
 
 Synthetic data only. No thread is requested without a click, listing one requests no bodies, a late reply never appears under another message, and closing forgets it. A hostile thread ID is rejected before it reaches a URL. Attachments and embedded (CID) images remain unsupported: decision D07 keeps attachment access behind its own review.

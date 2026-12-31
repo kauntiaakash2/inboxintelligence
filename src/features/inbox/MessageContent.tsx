@@ -19,6 +19,8 @@ export interface MessageContentProps {
   sender?: ReturnType<typeof describeSender>
   correction?: CorrectionProps
   conversation?: ConversationProps
+  /** Demo only. */
+  onCompose?: (kind: 'reply' | 'forward') => void
 }
 export function MessageContent({
   message,
@@ -32,6 +34,7 @@ export function MessageContent({
   sender,
   correction,
   conversation,
+  onCompose,
 }: MessageContentProps) {
   return (
     <>
@@ -75,6 +78,16 @@ export function MessageContent({
           (message.body ?? message.snippet)
         )}
       </div>
+      {onCompose && (
+        <div className="cache-actions">
+          <button className="button" onClick={() => onCompose('reply')}>
+            Reply
+          </button>
+          <button className="button" onClick={() => onCompose('forward')}>
+            Forward
+          </button>
+        </div>
+      )}
       {conversation && (
         <ConversationPanel current={message.id} {...conversation} />
       )}
