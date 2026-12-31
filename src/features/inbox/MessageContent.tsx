@@ -5,6 +5,7 @@ import { ArrowDown, Sparkles, X, Mail } from 'lucide-react'
 import type { ClassifiedMessage } from '../../domain/models'
 import { formatDate } from './formatDate'
 import { CorrectionForm, type CorrectionProps } from './CorrectionForm'
+import { ConversationPanel, type ConversationProps } from './ConversationPanel'
 import type { describeSender } from '../patterns/senderPatterns'
 export interface MessageContentProps {
   message: ClassifiedMessage
@@ -17,6 +18,7 @@ export interface MessageContentProps {
   onToggleDiagnostics?: (enabled: boolean) => void
   sender?: ReturnType<typeof describeSender>
   correction?: CorrectionProps
+  conversation?: ConversationProps
 }
 export function MessageContent({
   message,
@@ -29,6 +31,7 @@ export function MessageContent({
   onToggleDiagnostics,
   sender,
   correction,
+  conversation,
 }: MessageContentProps) {
   return (
     <>
@@ -72,6 +75,9 @@ export function MessageContent({
           (message.body ?? message.snippet)
         )}
       </div>
+      {conversation && (
+        <ConversationPanel current={message.id} {...conversation} />
+      )}
       <section className="classification-box">
         <h3>
           <Sparkles size={17} /> Why this category?

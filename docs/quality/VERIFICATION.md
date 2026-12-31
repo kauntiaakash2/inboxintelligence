@@ -1,5 +1,9 @@
 # Verification record
 
+## 2026-12-31 — R2 conversation reader
+
+Synthetic data only. No thread is requested without a click, listing one requests no bodies, a late reply never appears under another message, and closing forgets it. A hostile thread ID is rejected before it reaches a URL. Attachments and embedded (CID) images remain unsupported: decision D07 keeps attachment access behind its own review.
+
 ## 2026-12-31 — Phases 5, 6 and 7
 
 Synthetic data only.

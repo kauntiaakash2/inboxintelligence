@@ -1,5 +1,7 @@
 # Screen inventory
 
+**R2.** An open Gmail message has Show conversation: senders and dates, oldest first, with counts for anything left out.
+
 **Phases 5–7.** Messages explain their sender's history and offer category and priority changes with undo. Insights has a period control and shows new senders and your changes. Settings can reset all changes.
 
 **Phase 4F.** After an import finishes, the Gmail import section adds a last-checked line and Check for changes. It becomes Stop checking while running, or Run full recheck when Gmail's history has expired.

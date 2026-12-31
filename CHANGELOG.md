@@ -24,6 +24,7 @@ The format follows Keep a Changelog conventions; versions follow semantic versio
 
 ### Added
 
+- Show conversation lists the other messages in a thread after a click, including ones outside the loaded set. It reads details only, and each message's content is requested when you open it.
 - Change a message's or sender's category and priority, undo it, or reset every change. Gmail labels stay as they are.
 - Sender history and unusual-subject notes in the category explanation.
 - Insights covers a chosen period in local time, shows quiet days, separates sent mail, and gives each percentage its denominator.

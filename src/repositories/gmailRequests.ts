@@ -251,6 +251,37 @@ export class GmailRequests {
     this.check()
     return result
   }
+  /** Details, never bodies, of every message in one message's thread. */
+  async thread(message: string): Promise<unknown[]> {
+    if (!id(message)) throw new GmailError('malformed')
+    const found = await this.#request(
+      new URLSearchParams({ format: 'MINIMAL', fields: 'id,threadId' }),
+      'messages/' + message,
+      4096,
+    )
+    if (!isRecord(found) || found.id !== message || !id(found.threadId))
+      throw new GmailError('malformed')
+    const params = new URLSearchParams({
+      format: 'METADATA',
+      fields: 'id,messages(id,internalDate,labelIds,payload/headers)',
+    })
+    for (const header of ['From', 'Subject'])
+      params.append('metadataHeaders', header)
+    const raw = await this.#request(
+      params,
+      'threads/' + found.threadId,
+      4194304,
+    )
+    if (
+      !isRecord(raw) ||
+      raw.id !== found.threadId ||
+      !Array.isArray(raw.messages) ||
+      raw.messages.length > 5000
+    )
+      throw new GmailError('malformed')
+    this.check()
+    return raw.messages
+  }
   /** The mailbox's current change marker. */
   async position() {
     const params = new URLSearchParams({ fields: 'historyId' })

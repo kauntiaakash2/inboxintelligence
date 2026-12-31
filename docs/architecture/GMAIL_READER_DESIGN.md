@@ -1,5 +1,7 @@
 # Gmail message reader — Phase 3B and HTML fallback
 
+**Conversations (R2).** `loadConversation` makes two GETs after a click: the thread ID, then METADATA for its messages, keeping the newest 100 plus the opened one. `useConversation` holds one thread in memory and drops it when the selection leaves it. Bodies still go through the one-message reader.
+
 ## Release boundary — 2026-12-14
 
 The owner reported 22/22 passing checks on the original Coursera message across Formatted, Readable and Original. This clears the single-message functional gate. Earlier failures are historical. No general Gmail parity or accessibility certification follows from this result.

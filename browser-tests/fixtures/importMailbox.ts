@@ -42,6 +42,8 @@ export async function gmail(page: Page, total: number) {
     email: 'account-a@example.invalid',
     /** Message IDs whose bodies were requested. */
     full: [] as string[],
+    threads: 0,
+    threadGate: undefined as Promise<void> | undefined,
     fullGate: undefined as Promise<void> | undefined,
     /** Applies to import and sample requests alike, after `armed` is set. */
     armed: false,
@@ -52,6 +54,30 @@ export async function gmail(page: Page, total: number) {
     const url = new URL(route.request().url())
     const id = url.pathname.split('/').at(-1)!
     const query = url.searchParams
+    if (query.get('format') === 'MINIMAL')
+      return route.fulfill({ json: { id, threadId: 't-' + id } })
+    if (url.pathname.includes('/threads/')) {
+      state.threads++
+      await state.threadGate
+      return route
+        .fulfill({
+          json: {
+            id,
+            messages: ['m90', id.slice(2), 'm91'].map((message, n) => ({
+              id: message,
+              internalDate: String(newest - 90000000 + n),
+              labelIds: message === 'm91' ? ['TRASH'] : ['INBOX'],
+              payload: {
+                headers: [
+                  { name: 'From', value: `Thread ${message} <t@example.test>` },
+                  { name: 'Subject', value: 'Imported message ' + message },
+                ],
+              },
+            })),
+          },
+        })
+        .catch(() => {})
+    }
     if (id === 'profile')
       return route.fulfill({
         json:

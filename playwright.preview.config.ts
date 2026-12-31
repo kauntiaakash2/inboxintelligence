@@ -15,6 +15,7 @@ export default defineConfig({
     '**/reader-import.spec.ts',
     '**/refresh.spec.ts',
     '**/corrections.spec.ts',
+    '**/conversation.spec.ts',
     '**/security.spec.ts',
     '**/workspace.spec.ts',
     '**/simplification.spec.ts',

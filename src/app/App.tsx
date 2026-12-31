@@ -12,7 +12,6 @@ import {
 } from './useDashboardNavigation'
 import { Check, RefreshCw, Search, PanelLeft, ShieldCheck } from 'lucide-react'
 import {
-  type ClassifiedMessage,
   type EmailCategory,
   type EmailRepository,
   type Priority,
@@ -22,6 +21,8 @@ import { calculateMetrics } from '../services/metrics'
 import { GmailAuthorization } from '../services/gmailAuthorization'
 import { GmailConnection } from '../features/settings/GmailConnection'
 import { GmailDiagnostics } from '../features/settings/GmailDiagnostics'
+import { useConversation } from '../hooks/useConversation'
+import { classify } from '../features/classification/classify'
 import { useMailbox } from '../hooks/useMailbox'
 import { selectMessages } from '../features/inbox/selectMessages'
 import { summarize } from '../features/analytics/summarize'
@@ -207,10 +208,32 @@ export function App({
       }),
     [authorization],
   )
-  const selected =
+  const chosen =
     selection?.key === mailbox.key && selection.view === view
-      ? (messages.find((message) => message.id === selection.id) ?? null)
+      ? selection.id
       : null
+  const thread = useConversation(
+    isLive ? chosen : null,
+    mailbox.key,
+    authorization,
+  )
+  const threadMessages = useMemo(
+    () =>
+      thread.state.status === 'ready'
+        ? applyCorrections(
+            thread.state.conversation.messages.map((message) => ({
+              ...message,
+              classification: classify(message),
+            })),
+            [...saved, ...unsaved],
+          )
+        : [],
+    [thread.state, saved, unsaved],
+  )
+  // A conversation can hold messages outside the loaded set.
+  const selected =
+    [...messages, ...threadMessages].find((message) => message.id === chosen) ??
+    null
   // Forget a live message once it leaves the screen. If it came back later, it
   // would request its content again without a click. Demo mail needs no request,
   // so Back can still return to it.
@@ -221,16 +244,18 @@ export function App({
     authorization,
   )
   const clearReader = reader.clear
+  const clearThread = thread.clear
   useEffect(() => {
     clearPrivate.current = () => {
       clearLive()
       clearReader()
+      clearThread()
       setSelection(null)
       setQuery('')
       setCategory('All')
       setPriority('All')
     }
-  }, [clearLive, clearReader])
+  }, [clearLive, clearReader, clearThread])
   useEffect(() => {
     const leave = () =>
       flushSync(() => {
@@ -240,9 +265,21 @@ export function App({
     window.addEventListener('pagehide', leave)
     return () => window.removeEventListener('pagehide', leave)
   }, [clearReader])
+  const setSelected = (message: { id: string }) => {
+    if (selected?.id === message.id) return
+    reader.clear()
+    setSelection({ id: message.id, key: mailbox.key, view })
+  }
   const context = selected
     ? {
         sender: describeSender(selected, profiles),
+        conversation: isLive
+          ? {
+              state: thread.state,
+              onLoad: () => void thread.load(),
+              onOpen: setSelected,
+            }
+          : undefined,
         correction: {
           saved: isLive && Boolean(cache.status),
           isLive,
@@ -250,11 +287,6 @@ export function App({
         },
       }
     : {}
-  const setSelected = (message: ClassifiedMessage) => {
-    if (selected?.id === message.id) return
-    reader.clear()
-    setSelection({ id: message.id, key: mailbox.key, view })
-  }
   const closeSelection = () => {
     reader.clear()
     const row = document.querySelector<HTMLButtonElement>(
