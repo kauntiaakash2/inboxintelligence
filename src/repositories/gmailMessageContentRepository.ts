@@ -83,7 +83,7 @@ export class GmailMessageContentRepository implements MessageContentRepository {
       // Omit snippets, raw RFC822 data and unrelated provider fields. Parts may still include inline file bytes.
       const parameters = new URLSearchParams({
         format: 'full',
-        fields: 'id,payload',
+        fields: 'id,threadId,payload',
       })
       const url = `https://gmail.googleapis.com/gmail/v1/users/me/messages/${encodeURIComponent(id)}?${parameters}`
       for (let attempt = 0; attempt < 3; attempt++) {

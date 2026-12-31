@@ -1,5 +1,7 @@
 export const GMAIL_READONLY_SCOPE =
   'https://www.googleapis.com/auth/gmail.readonly'
+/** Sending only. It cannot read, change or delete mail. */
+export const GMAIL_SEND_SCOPE = 'https://www.googleapis.com/auth/gmail.send'
 export interface TokenClientConfig {
   client_id: string
   scope: string

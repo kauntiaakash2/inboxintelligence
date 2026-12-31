@@ -50,6 +50,8 @@ jobs:
         run: npm run test:e2e
       - if: inputs.release
         run: npx playwright test --config playwright.preview.config.ts
+      - if: inputs.release
+        run: npx playwright test --config playwright.send.config.ts
       - if: ${{ !cancelled() && inputs.release }}
         run: npm audit --omit=dev
       - if: ${{ !cancelled() && inputs.release }}

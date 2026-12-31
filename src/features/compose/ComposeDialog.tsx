@@ -6,14 +6,44 @@ import {
   type Recipient,
   type Review,
 } from './draft'
+import type { SendingState } from '../../hooks/useSending'
+import type { SendTransport } from './sendAttempt'
 import { SendAttempt, SimulatedTransport, type SendResult } from './sendAttempt'
 
-const outcomes: Record<SendResult, string> = {
+const simulatedOutcomes: Record<SendResult, string> = {
   confirmed: 'Simulated: accepted. Nothing was sent.',
   rejected:
     'Simulated: refused. Nothing was sent. Edit the draft or try again.',
+  unauthorized: 'Simulated: not allowed. Nothing was sent.',
+  limited: 'Simulated: too many messages. Nothing was sent.',
   unknown:
     'Simulated: the answer was lost, so the message may have gone out. With a real account, check your sent mail before trying again.',
+}
+const outcomes: Record<SendResult, string> = {
+  confirmed: 'Sent. Gmail accepted the message.',
+  rejected: 'Gmail refused this message. Nothing was sent.',
+  unauthorized: 'Permission to send has ended. Nothing was sent.',
+  limited: 'Gmail’s sending limit was reached. Nothing was sent. Try later.',
+  unknown:
+    'The answer was lost, so this message may have been sent. Check your sent mail in Gmail before you send it again.',
+}
+const permission: Record<SendingState, string> = {
+  loading: 'Preparing Google permission…',
+  needed:
+    'Sending needs a separate Google permission. It lasts for this page session.',
+  waiting: 'Waiting for Google…',
+  checking: 'Checking the account…',
+  allowed: '',
+  mismatch:
+    'You chose a different Google account. Choose the connected one to send.',
+  error: 'Permission to send was not granted. Reading mail still works.',
+}
+export interface GmailSending {
+  state: SendingState
+  allow: () => void
+  transport: () => SendTransport
+  /** The session ended while Gmail’s answer was still due. */
+  onInterrupted: () => void
 }
 export const emptyDraft: Draft = {
   to: '',
@@ -23,16 +53,21 @@ export const emptyDraft: Draft = {
   body: '',
 }
 
-/** Demo only. Drafts live in this component and end when it closes. */
+/**
+ * Drafts live in this component and end when it closes. Without `gmail`, this
+ * is the demo and nothing can be sent.
+ */
 export function ComposeDialog({
   title,
   initial,
   from,
+  gmail,
   onClose,
 }: {
   title: string
   initial: Draft
   from: Recipient
+  gmail?: GmailSending
   onClose: () => void
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
@@ -46,7 +81,14 @@ export function ComposeDialog({
   const changed = (Object.keys(initial) as (keyof Draft)[]).some(
     (key) => draft[key] !== initial[key],
   )
-  const unfinished = changed && state !== 'confirmed'
+  // Survives editing, because the earlier message may still have gone out.
+  const [unsure, setUnsure] = useState(false)
+  const unfinished =
+    state === 'sending' ||
+    state === 'unknown' ||
+    (changed && state !== 'confirmed')
+  const interrupted = useRef<(() => void) | null>(null)
+  useEffect(() => () => interrupted.current?.(), [])
   useEffect(() => {
     const element = dialog.current
     const previous = document.activeElement
@@ -81,14 +123,19 @@ export function ComposeDialog({
     if (!review) return
     attempt.current ??= new SendAttempt(
       review,
-      new SimulatedTransport(simulated),
+      gmail?.transport ?? (() => new SimulatedTransport(simulated)),
     )
     const current = attempt.current
     const result = current.send(checkedSentMail ? { checkedSentMail } : {})
     setState(current.state)
+    interrupted.current = gmail?.onInterrupted ?? null
     await result
+    interrupted.current = null
+    if (current.state === 'unknown') setUnsure(true)
+    if (current.state === 'confirmed') setUnsure(false)
     if (attempt.current === current) setState(current.state)
   }
+  const settled = state === 'sending' || state === 'confirmed'
   const field = (name: 'to' | 'cc' | 'bcc' | 'subject', label: string) => (
     <label>
       {label}
@@ -127,7 +174,9 @@ export function ComposeDialog({
         {review ? 'Review before sending' : title}
       </h2>
       <p className="quiet-note">
-        Demo only. This never sends email or saves your draft.
+        {gmail
+          ? 'Your draft is not saved. Nothing is sent until you review it and choose Send.'
+          : 'Demo only. This never sends email or saves your draft.'}
       </p>
       {!review ? (
         <form
@@ -139,6 +188,11 @@ export function ComposeDialog({
             if (result.ok) setReview(result.review)
           }}
         >
+          {draft.notice && (
+            <p className="compose-warnings" role="note">
+              {draft.notice}
+            </p>
+          )}
           {field('to', 'To')}
           {field('cc', 'Cc')}
           {field('bcc', 'Bcc')}
@@ -190,7 +244,15 @@ export function ComposeDialog({
               ))}
             </ul>
           )}
-          {state === 'ready' && (
+          {gmail && unsure && state !== 'unknown' && (
+            <p className="compose-warnings" role="note">
+              An earlier version may have been sent. Check your sent mail first.
+            </p>
+          )}
+          {gmail && gmail.state !== 'allowed' && state !== 'confirmed' && (
+            <p role="note">{permission[gmail.state]}</p>
+          )}
+          {!gmail && state === 'ready' && (
             <label>
               Simulated result
               <select
@@ -213,20 +275,37 @@ export function ComposeDialog({
           )}
           <p role="status">
             {state === 'sending'
-              ? 'Simulating…'
+              ? gmail
+                ? 'Sending…'
+                : 'Simulating…'
               : state === 'ready'
                 ? ''
-                : outcomes[state]}
+                : (gmail ? outcomes : simulatedOutcomes)[state]}
           </p>
           <div className="cache-actions">
-            {(state === 'ready' || state === 'rejected') && (
-              <button className="button" onClick={() => void send()}>
-                Simulate sending
+            {gmail && gmail.state !== 'allowed' && !settled && (
+              <button
+                className="button"
+                disabled={['loading', 'waiting', 'checking'].includes(
+                  gmail.state,
+                )}
+                onClick={gmail.allow}
+              >
+                Allow sending
               </button>
             )}
-            {state === 'unknown' && (
-              <button className="button" onClick={() => void send(true)}>
-                I checked, simulate again
+            {(!gmail || gmail.state === 'allowed') && !settled && (
+              <button
+                className="button"
+                onClick={() => void send(state === 'unknown')}
+              >
+                {state === 'unknown'
+                  ? gmail
+                    ? 'I checked, send again'
+                    : 'I checked, simulate again'
+                  : gmail
+                    ? 'Send'
+                    : 'Simulate sending'}
               </button>
             )}
             {state !== 'confirmed' && (

@@ -29,6 +29,7 @@ The format follows Keep a Changelog conventions; versions follow semantic versio
 
 ### Added
 
+- Optional sending from a connected Gmail account, off by default. It asks for a separate permission, checks that it is for the same account, sends one reviewed message at a time and never retries by itself. Tested with fakes only.
 - Demo-only compose, reply, reply all and forward with a review step and simulated results. It cannot send email.
 - Show conversation lists the other messages in a thread after a click, including ones outside the loaded set. It reads details only, and each message's content is requested when you open it.
 - Change a message's or sender's category and priority, undo it, or reset every change. Gmail labels stay as they are.

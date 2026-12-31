@@ -1,6 +1,6 @@
 # Inbox Intelligence
 
-**Phase 4E.4 through S1.** Saved mail can be refreshed from Gmail's change history. Messages explain their sender's history, and you can change a category or priority without changing Gmail. Insights covers a chosen period. Conversations load on request. The demo can compose and review a message, but the app cannot send email. All of this is tested with synthetic data only. The [owner's real-Gmail test](docs/quality/PHASE_4E_ACCEPTANCE.md) is pending.
+**Phase 4E.4 through S1.** Saved mail can be refreshed from Gmail's change history. Messages explain their sender's history, and you can change a category or priority without changing Gmail. Insights covers a chosen period. Conversations load on request. The demo can compose and review a message, and optional sending exists but is off by default and has never sent a real message. All of this is tested with synthetic data only. The [owner's real-Gmail test](docs/quality/PHASE_4E_ACCEPTANCE.md) is pending.
 
 **Phase 4E.4.** Settings can turn on optional, account-scoped [local metadata storage](docs/architecture/HISTORICAL_SYNC.md) with an import limit, 30-day retention and separate lock, delete and revoke controls. It is off by default. After an explicit unlock and mailbox check, saved messages load beside the live sample of up to 100 messages. You can start, pause, resume, cancel and retry an import of up to 5,000 messages while the page is open. Message bodies are read only when you open one, and an import does not disturb an open message.
 
