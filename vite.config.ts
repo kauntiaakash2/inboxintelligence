@@ -3,9 +3,17 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import type { Plugin } from 'vite'
 import { contentSecurityPolicy } from './src/services/contentSecurityPolicy.ts'
+import { hostingHeaders } from './src/services/hostingHeaders.ts'
 const securityPolicy: Plugin = {
   name: 'content-security-policy',
   apply: 'build',
+  generateBundle() {
+    this.emitFile({
+      type: 'asset',
+      fileName: '_headers',
+      source: hostingHeaders,
+    })
+  },
   transformIndexHtml: () => [
     {
       tag: 'meta',

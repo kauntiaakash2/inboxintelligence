@@ -1,5 +1,9 @@
 # Verification record
 
+## 2026-12-31 — Phase 8 preparation
+
+The built app ran in Cloudflare's local runtime (wrangler 4.177.0) with fake Google services. Checks cover headers on every route, framing with a control, unpublished settings, uncached missing files, sign-in, storage and formatted mail. Not tested: a real deployment, Cloudflare Access, or Google's real sign-in window.
+
 ## 2026-12-31 — S2 optional sending
 
 Fakes only. **No real message was sent.** Tests cover denied and partial permission, the wrong account, double clicks, every class of answer, a lost answer, a redirected Reply-To, threading, and a session that ends during a send. They found one defect, now fixed: the wrong-account warning disappeared at once.

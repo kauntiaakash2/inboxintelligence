@@ -1,0 +1,16 @@
+{
+  // Private hosting on Cloudflare. Read docs/operations/CLOUDFLARE.md first.
+  "$schema": "https://unpkg.com/wrangler@4.177.0/config-schema.json",
+  "name": "inbox-intelligence",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./dist",
+    // The app chooses the page from the address, so unknown paths load it.
+    "not_found_handling": "single-page-application",
+  },
+  // No public address until a login protects this Worker. Then set workers_dev
+  // to true. Preview addresses stay off.
+  "workers_dev": false,
+  "preview_urls": false,
+  "send_metrics": false,
+}
